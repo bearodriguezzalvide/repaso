@@ -1,0 +1,1250 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>.up{display:inline-flex;align-items:center;min-height:44px;margin-bottom:4px;font-weight:700;color:var(--muted);text-decoration:none}.up:hover{color:var(--ink)}</style>
+<title>Animals Spelling Circuit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Lilita+One&display=swap">
+<style>
+  /* Layout: a PE circuit. Home is a run of 13 numbered stations like lanes on a track;
+     each station opens on its own, one task per row, with a lane-style progress bar on top. */
+  :root {
+    --bg: #edf3ef;
+    --surface: #ffffff;
+    --chip: #f4f7f5;
+    --ink: #172636;
+    --muted: #5b6a74;
+    --line: #cfdad3;
+    --track: #d4473a;
+    --track-soft: #f6c9c3;
+    --track-ink: #ffffff;
+    --field: #22804f;
+    --field-soft: #dcf0e3;
+    --miss: #b9450f;
+    --miss-soft: #fbe6d9;
+    --gold: #d99a12;
+    --silver: #8f9ba6;
+    --bronze: #b06a35;
+    --display: "Lilita One", "Arial Rounded MT Bold", "Trebuchet MS", sans-serif;
+    --body: "Andika", "Comic Sans MS", "Segoe UI", system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0f1a14; --surface: #17241d; --chip: #1e2d25; --ink: #e6efe9; --muted: #9db0a5;
+      --line: #2e4036; --track: #ec6a5c; --track-soft: #5a2a25; --track-ink: #1a0d0b;
+      --field: #4fc486; --field-soft: #173a27; --miss: #f5945a; --miss-soft: #3d2416;
+      --gold: #e8b53a; --silver: #a9b4be; --bronze: #cf8a53;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0f1a14; --surface: #17241d; --chip: #1e2d25; --ink: #e6efe9; --muted: #9db0a5;
+    --line: #2e4036; --track: #ec6a5c; --track-soft: #5a2a25; --track-ink: #1a0d0b;
+    --field: #4fc486; --field-soft: #173a27; --miss: #f5945a; --miss-soft: #3d2416;
+    --gold: #e8b53a; --silver: #a9b4be; --bronze: #cf8a53;
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  body { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 17px; line-height: 1.45; }
+  .wrap {
+    max-width: 880px; margin: 0 auto;
+    padding-block: 20px 56px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  h1, h2 { font-family: var(--display); font-weight: 400; text-wrap: balance; margin: 0; letter-spacing: .01em; }
+  button { font: inherit; color: inherit; }
+  :focus-visible { outline: 3px solid var(--track); outline-offset: 2px; }
+  .muted { color: var(--muted); }
+
+  /* Header + lane progress */
+  .top { display: grid; gap: 10px; margin-bottom: 22px; }
+  .eyebrow { font-size: .8rem; text-transform: uppercase; letter-spacing: .12em; color: var(--track); font-weight: 700; }
+  .top h1 { font-size: clamp(2rem, 7vw, 2.9rem); line-height: 1.05; }
+  .top p { margin: 0; color: var(--muted); max-width: 60ch; }
+  .lanes { display: grid; grid-template-columns: repeat(var(--n, 13), 1fr); gap: 4px; margin-top: 6px; }
+  .seg { height: 12px; border-radius: 6px; background: var(--line); }
+  .seg.part { background: var(--track-soft); }
+  .seg.gold { background: var(--gold); } .seg.silver { background: var(--silver); } .seg.bronze { background: var(--bronze); }
+  .lanes-label { font-size: .9rem; color: var(--muted); }
+
+  /* Home */
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+  .card {
+    display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; align-items: center; text-align: left;
+    background: var(--surface); border: 2px solid var(--line); border-radius: 16px; padding: 12px 14px;
+    cursor: pointer; min-width: 0;
+  }
+  .card:hover { border-color: var(--track); }
+  .lane {
+    grid-row: span 2; width: 48px; height: 48px; border-radius: 12px; display: grid; place-items: center;
+    background: var(--track); color: var(--track-ink); font-family: var(--display); font-size: 1.6rem;
+  }
+  .card .t1 { font-weight: 700; line-height: 1.2; min-width: 0; }
+  .card .t2 { font-size: .9rem; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+  .review { margin-top: 26px; background: var(--surface); border: 2px solid var(--line); border-radius: 16px; padding: 14px 16px; display: grid; gap: 10px; }
+  .review h2 { font-size: 1.35rem; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { background: var(--miss-soft); color: var(--ink); border: 1.5px solid var(--miss); border-radius: 999px; padding: 4px 12px; cursor: pointer; font-weight: 700; }
+  .foot { margin-top: 22px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+
+  /* Buttons */
+  .btn {
+    font-family: var(--body); font-weight: 700; font-size: 1.05rem; padding: 10px 18px; min-height: 46px;
+    border-radius: 12px; border: 2px solid transparent; background: var(--track); color: var(--track-ink); cursor: pointer;
+  }
+  .btn.ghost { background: transparent; color: var(--ink); border-color: var(--line); }
+  .btn.sm { font-size: .95rem; padding: 6px 12px; min-height: 40px; }
+  .btn.check { background: var(--ink); color: var(--bg); }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .listen { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+  .listen svg { width: 18px; height: 18px; vertical-align: -3px; margin-right: 4px; fill: currentColor; }
+
+  /* Station */
+  .st-head { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; align-items: center; margin: 14px 0 8px; }
+  .st-head .lane { grid-row: span 2; width: 58px; height: 58px; font-size: 2rem; }
+  .st-head h2 { font-size: clamp(1.6rem, 5.5vw, 2.1rem); line-height: 1.1; }
+  .st-head .count { color: var(--muted); font-size: .95rem; }
+  .es { color: var(--muted); font-style: italic; margin: 6px 0 14px; max-width: 62ch; }
+  .rule, .bank { border-radius: 14px; padding: 10px 14px; margin-bottom: 10px; }
+  .rule { background: var(--track-soft); color: var(--ink); }
+  .bank { border: 2px dashed var(--track); display: flex; flex-wrap: wrap; gap: 6px 18px; font-weight: 700; font-size: 1.1rem; }
+  .note { background: var(--chip); border-radius: 12px; padding: 10px 14px; margin-bottom: 10px; }
+
+  .item { display: grid; grid-template-columns: 2.1rem minmax(0, 1fr); gap: 10px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+  .num { font-family: var(--display); color: var(--muted); font-size: 1.15rem; padding-top: 6px; }
+  .body { display: grid; gap: 8px; min-width: 0; }
+  .line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; font-size: 1.2rem; min-width: 0; }
+  .line.center { justify-content: center; }
+  .prompt { font-size: 1.2rem; }
+  .mark { font-weight: 700; font-family: "Segoe UI Symbol", var(--body); }
+  .mark.yes { color: var(--field); } .mark.no { color: var(--miss); }
+
+  input[type="text"] {
+    font-family: var(--body); font-size: 1.2rem; color: var(--ink); background: var(--surface);
+    border: 2px solid var(--line); border-radius: 10px; padding: 6px 10px; width: 11rem; max-width: 100%; min-width: 0;
+  }
+  input.wide { flex: 1 1 16rem; width: auto; }
+  input.ok, input:disabled.ok { border-color: var(--field); background: var(--field-soft); color: var(--ink); opacity: 1; -webkit-text-fill-color: var(--ink); }
+  input.bad { border-color: var(--miss); background: var(--miss-soft); }
+
+  .gapword { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; font-size: 1.5rem; font-weight: 700; }
+  .gapword .ch { min-width: .75em; text-align: center; }
+  .gapword .sp { width: .9em; }
+  .gapword input { width: 2.3rem; padding: 4px 0; text-align: center; font-size: 1.45rem; font-weight: 700; }
+
+  .opts { display: flex; flex-wrap: wrap; gap: 8px; }
+  .opt {
+    font-size: 1.15rem; padding: 8px 18px; min-height: 46px; border-radius: 999px; cursor: pointer;
+    border: 2px solid var(--line); background: var(--surface); color: var(--ink);
+  }
+  .opt.ok { border-color: var(--field); background: var(--field-soft); font-weight: 700; }
+  .opt.bad { border-color: var(--miss); background: var(--miss-soft); text-decoration: line-through; }
+  .opt:disabled { cursor: default; }
+  .blank { display: inline-block; min-width: 3.5em; border-bottom: 2px solid var(--ink); text-align: center; font-weight: 700; color: var(--field); }
+
+  .strip {
+    display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-height: 58px; padding: 6px;
+    border: 2px dashed var(--line); border-radius: 12px;
+  }
+  .strip.ok { border-style: solid; border-color: var(--field); background: var(--field-soft); }
+  .strip.bad { border-color: var(--miss); background: var(--miss-soft); }
+  .pool { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tile, .slot {
+    min-width: 2.7rem; height: 2.7rem; padding: 0 10px; border-radius: 10px; font-weight: 700; font-size: 1.3rem;
+    border: 2px solid var(--line); background: var(--chip); color: var(--ink); cursor: pointer; box-shadow: 0 2px 0 var(--line);
+  }
+  .tile.used { visibility: hidden; }
+  .slot { background: var(--surface); box-shadow: none; }
+  .slot:disabled { cursor: default; }
+  .qmark { font-size: 1.4rem; font-weight: 700; padding: 0 4px; }
+  .hint { font-size: 1rem; padding: 0 6px; }
+
+  .fb { font-size: 1.02rem; min-height: 1.2em; }
+  .fb.good { color: var(--field); font-weight: 700; }
+  .fb.miss { color: var(--miss); }
+  .fb .sol { color: var(--ink); }
+  .fb .t, .big .t { color: var(--track); text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 4px; }
+
+  /* Station 1 flashcards */
+  .dots { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .dot { width: 2.4rem; height: 2.4rem; border-radius: 50%; border: 2px solid var(--line); background: var(--surface); font-size: .95rem; cursor: pointer; font-variant-numeric: tabular-nums; }
+  .dot.ok { background: var(--field); border-color: var(--field); color: var(--surface); }
+  .dot.ok2 { background: var(--gold); border-color: var(--gold); color: var(--surface); }
+  .dot.cur { outline: 3px solid var(--track); outline-offset: 2px; }
+  .flash { background: var(--surface); border: 2px solid var(--line); border-radius: 20px; padding: 22px 16px; display: grid; gap: 14px; justify-items: center; text-align: center; }
+  .step { color: var(--muted); font-size: .95rem; }
+  .big { font-size: clamp(2.1rem, 9vw, 3.4rem); font-weight: 700; line-height: 1.15; overflow-wrap: anywhere; }
+  .big.hidden { color: var(--line); letter-spacing: .3em; }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+
+  /* Station 7 word search */
+  .ws-wrap { display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start; }
+  .ws { --cols: 12; --cell: min(2.7rem, calc((100vw - 2 * max(16px, env(safe-area-inset-left, 0px)) - (var(--cols) - 1) * 3px) / var(--cols))); display: grid; grid-template-columns: repeat(var(--cols), var(--cell)); gap: 3px; }
+  .cell {
+    width: var(--cell); height: var(--cell); padding: 0; border-radius: 6px; border: 1.5px solid var(--line);
+    background: var(--surface); font-weight: 700; font-size: calc(var(--cell) * .5); cursor: pointer;
+  }
+  .cell.found { background: var(--field-soft); border-color: var(--field); }
+  .cell.sel { background: var(--track); border-color: var(--track); color: var(--track-ink); }
+  .cell.bad { background: var(--miss-soft); border-color: var(--miss); }
+  .wl { list-style: none; margin: 0; padding: 0; columns: 2; column-gap: 22px; font-weight: 700; font-size: 1.05rem; line-height: 1.9; }
+  .wl li.found { color: var(--muted); text-decoration: line-through; font-weight: 400; }
+  .ws-wrap.stack { flex-direction: column; }
+  .listen-card { display: flex; gap: 16px; align-items: center; background: var(--surface); border: 2px solid var(--line); border-radius: 18px; padding: 16px 18px; margin-bottom: 16px; }
+  .listen-ico { width: 56px; height: 56px; border-radius: 50%; background: var(--track-soft); display: grid; place-items: center; flex: none; }
+  .listen-ico svg { width: 30px; height: 30px; fill: var(--track); }
+  .listen-t { margin: 0 0 8px; font-weight: 700; font-size: 1.1rem; }
+  .listen-btns { display: flex; flex-wrap: wrap; gap: 10px; }
+  .listen-btns .btn svg { width: 20px; height: 20px; fill: currentColor; vertical-align: -4px; margin-right: 6px; }
+  .listen-text { margin-top: 18px; }
+  .listen-text p { margin: 8px 0 4px; font-size: 1.1rem; line-height: 1.6; }
+  .wl.clues { columns: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); gap: 6px 22px; width: 100%; line-height: 1.3; }
+  .wl.clues li { display: flex; align-items: center; gap: 10px; min-height: 42px; }
+  .wl.clues li.found { text-decoration: none; color: var(--ink); }
+  .wl.clues .pic { font-size: 1.9rem; }
+  .wl.clues .es { min-width: 6.4rem; font-weight: 400; }
+  .gaps { display: inline-flex; gap: 3px; }
+  .gap-l { width: 1rem; height: 1.5rem; border-bottom: 2px solid var(--muted); display: inline-grid; place-items: end center; font-weight: 700; }
+  .wl.clues li.found .gap-l { border-color: var(--field); color: var(--field); }
+
+  /* Station footer */
+  .stfoot { margin-top: 20px; display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; }
+  .stfoot .score { font-weight: 700; margin-right: auto; display: flex; align-items: center; gap: 8px; }
+  .medal { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; color: var(--surface); font-size: 1rem; flex: none; box-shadow: inset 0 -3px 0 rgba(0,0,0,.18); }
+  .medal.gold { background: var(--gold); } .medal.silver { background: var(--silver); } .medal.bronze { background: var(--bronze); }
+  .done-banner { margin-top: 18px; background: var(--field-soft); border: 2px solid var(--field); border-radius: 16px; padding: 14px 16px; display: flex; gap: 12px; align-items: center; font-weight: 700; }
+  .done-banner .medal { width: 44px; height: 44px; font-size: 1.4rem; }
+  .confirm { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; background: var(--miss-soft); border-radius: 12px; padding: 8px 12px; }
+
+  .shake { animation: shake .35s; }
+  @keyframes shake { 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } }
+  @media (prefers-reduced-motion: reduce) { .shake { animation: none; } }
+  /* Unit 2: animal pictures and the features chart */
+  .pic { display: inline-block; width: 1em; height: 1em; font-size: 2.2rem; line-height: 1; flex: none; }
+  .pic svg { display: block; width: 100%; height: 100%; }
+  .prompt .pic { font-size: 1.7rem; vertical-align: middle; }
+  .chart-wrap { overflow-x: auto; margin-bottom: 12px; }
+  .chart { border-collapse: collapse; background: var(--surface); font-size: 1rem; }
+  .chart th, .chart td { border: 1.5px solid var(--line); padding: 6px 10px; text-align: center; }
+  .chart thead th { font-weight: 400; }
+  .chart thead .pic { display: block; margin: 0 auto; font-size: 1.8rem; }
+  .chart small { color: var(--muted); }
+  .chart tbody th { text-align: left; font-weight: 700; }
+  .chart td.mark { font-size: 1.3rem; }
+  /* Grammar gym: coloured sentence parts, builder and the reminder card */
+  .lane.gym { background: var(--ink); color: var(--bg); font-size: 1.3rem; }
+  .st-head .lane.gym { font-size: 1.6rem; }
+  h2.group { font-size: 1.5rem; margin: 26px 0 2px; }
+  h2.group:first-child { margin-top: 4px; }
+  .group-sub { margin: 0 0 12px; }
+  .sent { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: clamp(1.35rem, 5vw, 1.9rem); }
+  .sent.small { font-size: 1.05rem; gap: 3px; }
+  .w { display: inline-block; padding: 2px 9px; border-radius: 8px; font-weight: 700; color: var(--ink); }
+  .w-subj { background: var(--field-soft); box-shadow: inset 0 0 0 2px var(--field); }
+  .w-verb { background: var(--track-soft); }
+  .w-got { background: var(--chip); box-shadow: inset 0 0 0 1.5px var(--line); }
+  .w-thing { background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--line); }
+  .w-end { padding: 2px 2px; }
+  .bcontrols { display: grid; gap: 12px; margin-bottom: 14px; }
+  .bgroup { display: grid; gap: 6px; }
+  .blabel { font-weight: 700; color: var(--muted); font-size: .95rem; }
+  .opt[aria-pressed="true"] { border-color: var(--track); background: var(--track-soft); font-weight: 700; }
+  .build-out { background: var(--surface); border: 2px solid var(--line); border-radius: 16px; padding: 16px; display: grid; gap: 10px; justify-items: start; }
+  .bexplain { margin: 0; }
+  .recuerda { background: var(--surface); border: 2px solid var(--line); border-radius: 14px; padding: 10px 14px; margin-bottom: 12px; }
+  .recuerda summary { font-weight: 700; cursor: pointer; min-height: 32px; display: flex; align-items: center; }
+  .rrow { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr); gap: 4px 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .rlabel { font-weight: 700; }
+  .rnote { grid-column: 2; color: var(--muted); font-size: .95rem; }
+  .rwarn { margin: 10px 0 2px; font-weight: 700; color: var(--track); }
+  .gbase { margin: 18px 0 0; font-size: 1.25rem; font-weight: 700; }
+  .wrongs { text-decoration-color: var(--miss); text-decoration-thickness: 2px; }
+  @media (max-width: 480px) { .rrow { grid-template-columns: 1fr; } .rnote { grid-column: 1; } }
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <a class="up" href="./">← Inglés</a>
+    <span class="eyebrow">Unit 2 · Spelling circuit</span>
+    <h1>Animals</h1>
+    <p>El circuito del tema 2, un gimnasio de gramática para practicar has got y sopas de letras difíciles y listenings. Cada ejercicio se corrige solo y al terminarlo ganas una medalla.</p>
+    <div class="lanes" id="lanes" aria-hidden="true"></div>
+    <div class="lanes-label" id="lanes-label"></div>
+  </header>
+  <main id="home"></main>
+  <main id="station" hidden></main>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ---------- Data ---------- */
+  const ALT = {};
+  // Animal drawings: Twemoji by Twitter/X and contributors, CC BY 4.0 (inline so they show on every device)
+  const ANIMAL = {"leopard": "<svg aria-hidden=\"true\" focusable=\"false\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 36 36\"><path fill=\"#FFCC4D\" d=\"M32.855 16.484c-.259-.171-.543-.328-.855-.484-2-1-5 0-9 0-2 0-4.901-3-10-3-.801 0-2.256.635-4.341.89C8.62 12.837 8.044 12 7.333 12 6.597 12 6 12.895 6 14c0 .051.007.1.01.15C3.19 14.916 0 18.589 0 20.375 0 22.375 2 24 2 24s1 0 3-2c1.581-1.581 5-1 5-1l1 12s-1 1-2 1-1 2-1 2h6l1-9h3c2 0 7-1 7-1 2 3 4 4 4 4v3l-2 1c-2 1-1 2-1 2h6s1-8 2-13v5c0 .553.447 1 1 1s1-.447 1-1v-7c0-2.666-1.357-3.928-3.145-4.516z\"/><circle fill=\"#292F33\" cx=\"4\" cy=\"17\" r=\"1\"/><path fill=\"#292F33\" d=\"M0 20s0 2 1 2c0-2 1-2 1-2s-1-1-2 0z\"/><g fill=\"#F4900C\"><circle cx=\"10.5\" cy=\"16.5\" r=\"2\"/><circle cx=\"17.5\" cy=\"16.5\" r=\"2\"/><circle cx=\"14.5\" cy=\"21.5\" r=\"2\"/><circle cx=\"21.5\" cy=\"23.5\" r=\"2\"/><circle cx=\"24.5\" cy=\"18.5\" r=\"2\"/><circle cx=\"28.5\" cy=\"23.5\" r=\"2\"/><circle cx=\"31.5\" cy=\"18.5\" r=\"2\"/></g><g fill=\"#FFAC33\"><circle cx=\"10.5\" cy=\"16.5\" r=\"1\"/><circle cx=\"17.5\" cy=\"16.5\" r=\"1\"/><circle cx=\"14.5\" cy=\"21.5\" r=\"1\"/><circle cx=\"21.5\" cy=\"23.5\" r=\"1\"/><circle cx=\"24.5\" cy=\"18.5\" r=\"1\"/><circle cx=\"28.5\" cy=\"23.5\" r=\"1\"/><circle cx=\"31.5\" cy=\"18.5\" r=\"1\"/></g></svg>", "crocodile": "<svg aria-hidden=\"true\" focusable=\"false\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 36 36\"><path fill=\"#3E721D\" d=\"M19 32c0 1-1.723 3-3.334 3C14.056 35 14 33.657 14 32s1.306-3 2.916-3C18.527 29 19 30.343 19 32zm11 0c0 1-1.723 3-3.334 3C25.056 35 25 33.657 25 32s1.306-3 2.916-3C29.527 29 30 30.343 30 32z\"/><path fill=\"#5C913B\" d=\"M36 25c0-6-3.172-9.171-6-12-1-1-1.399.321-1 1 .508.862 3 8-2 8h-2c-5 0-6.172-1.172-9-4-4.5-4.5-7 0-9 0-6 0-7-1.812-7 2 0 3 3 4 6 4s3 1 5 4c1.071 1.606 2.836 3.211 5.023 4.155.232 1.119 2.774 3.845 4.311 3.845C21.944 36 22 34.657 22 33h5c.034 0 .066-.01.101-.01.291.005.587.01.899.01 0 1 1.723 3 3.334 3C32.944 36 33 34.657 33 33c0-.302-.057-.587-.137-.861C34.612 31.193 36 29.209 36 25z\"/><path fill=\"#292F33\" d=\"M10 18.123c0 .828.671 1.5 1.5 1.5s1.5-.672 1.5-1.5c0-.829-.671 0-1.5 0s-1.5-.829-1.5 0z\"/><g fill=\"#77B255\"><ellipse cx=\"27.5\" cy=\"24\" rx=\"1.5\" ry=\"1\"/><ellipse cx=\"23.5\" cy=\"24\" rx=\"1.5\" ry=\"1\"/><ellipse cx=\"19.5\" cy=\"24\" rx=\"1.5\" ry=\"1\"/><ellipse cx=\"21.5\" cy=\"26\" rx=\"1.5\" ry=\"1\"/><ellipse cx=\"25.5\" cy=\"26\" rx=\"1.5\" ry=\"1\"/></g><path fill=\"#FFF\" d=\"M6 22c-.389 0-1-1-1-1h2s-.611 1-1 1zm-2 .469C3.611 22.469 3 21 3 21h2s-.611 1.469-1 1.469zM2 23c-.389 0-1-2-1-2h2s-.611 2-1 2z\"/></svg>", "peacock": "<svg aria-hidden=\"true\" focusable=\"false\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 36 36\"><path fill=\"#292F33\" d=\"M14.5 36c-.128 0-.256-.049-.354-.146-.195-.195-.195-.512 0-.707L16 33.293V31.5c0-.276.224-.5.5-.5s.5.224.5.5v2.207l-2.146 2.146c-.098.098-.226.147-.354.147z\"/><path fill=\"#292F33\" d=\"M16.5 34h-3c-.276 0-.5-.224-.5-.5s.224-.5.5-.5h3c.276 0 .5.224.5.5s-.224.5-.5.5zm5 2c-.128 0-.256-.049-.354-.146L19 33.707V31.5c0-.276.224-.5.5-.5s.5.224.5.5v1.793l1.854 1.854c.195.195.195.512 0 .707-.098.097-.226.146-.354.146z\"/><path fill=\"#292F33\" d=\"M22.5 34h-3c-.276 0-.5-.224-.5-.5s.224-.5.5-.5h3c.276 0 .5.224.5.5s-.224.5-.5.5z\"/><path fill=\"#A6D388\" d=\"M36 25.909C36 29.727 34.001 31 18 31S0 29.727 0 25.909C0 13.257 8.059 4 18 4s18 9.257 18 21.909z\"/><path fill=\"#77B255\" d=\"M18 29c-.209 0-.404-.133-.474-.342-.087-.262.054-.545.316-.633l16.5-5.5c.263-.086.545.055.633.316.087.262-.055.545-.316.633l-16.5 5.5c-.054.018-.107.026-.159.026zm0-3c-.155 0-.308-.071-.405-.207-.162-.224-.112-.536.111-.698l14.5-10.5c.222-.163.536-.112.698.111s.111.537-.112.698l-14.5 10.5c-.087.065-.19.096-.292.096zm0-4c-.091 0-.183-.024-.266-.077-.233-.146-.304-.456-.157-.689l8.5-13.5c.147-.234.458-.301.689-.157.234.147.304.456.157.69l-8.5 13.5c-.095.15-.257.233-.423.233z\"/><circle fill=\"#55ACEE\" cx=\"32.5\" cy=\"27\" r=\"2\"/><circle fill=\"#55ACEE\" cx=\"32.5\" cy=\"20\" r=\"2\"/><circle fill=\"#55ACEE\" cx=\"28.5\" cy=\"13\" r=\"2\"/><circle fill=\"#55ACEE\" cx=\"21.5\" cy=\"8\" r=\"2\"/><circle fill=\"#55ACEE\" cx=\"28\" cy=\"28.5\" r=\"1.5\"/><circle fill=\"#55ACEE\" cx=\"28\" cy=\"22.5\" r=\"1.5\"/><circle fill=\"#55ACEE\" cx=\"25\" cy=\"16.5\" r=\"1.5\"/><circle fill=\"#55ACEE\" cx=\"24.5\" cy=\"29\" r=\"1\"/><circle fill=\"#55ACEE\" cx=\"24.5\" cy=\"24\" r=\"1\"/><circle fill=\"#55ACEE\" cx=\"21.5\" cy=\"20\" r=\"1\"/><path fill=\"#77B255\" d=\"M17.5 29c-.052 0-.105-.008-.158-.025l-16.5-5.5c-.262-.088-.403-.371-.316-.633s.369-.405.632-.316l16.5 5.5c.262.088.403.371.316.633-.07.208-.265.341-.474.341zm0-3c-.102 0-.204-.031-.293-.095l-14.5-10.5c-.224-.162-.273-.475-.111-.698.161-.224.474-.274.698-.111l14.5 10.5c.224.162.273.475.111.698-.098.135-.251.206-.405.206zm0-4c-.166 0-.329-.083-.424-.233l-8.5-13.5c-.146-.234-.076-.543.157-.69.236-.146.543-.077.69.156l8.5 13.5c.147.233.077.543-.157.689-.082.054-.175.078-.266.078z\"/><path fill=\"#77B255\" d=\"M17.5 24c-.276 0-.5-.224-.5-.5v-18c0-.276.224-.5.5-.5s.5.224.5.5v18c0 .276-.224.5-.5.5z\"/><path fill=\"#269\" d=\"M15 16c-1-2 0-4 0-4s0 1 1 2c0-3 1-3 1-3s0 2 1 3-3 2-3 2zm7.997 13c-.433-2-1.725-3.061-2.559-4.5-.671-1.156-2.134-3.75-.132-6.618.532-.762-1.885-1.831-2.305-1.877v-.004l-.015.002-.015-.002v.004c-.42.046-2.837 1.115-2.305 1.877 2.002 2.868.538 5.462-.132 6.618-.834 1.439-2.126 2.5-2.559 4.5-.362 1.668 2.247 3.981 4.997 3.998v.001h.015L18 33v-.002c2.75-.017 5.358-2.33 4.997-3.998z\"/><path fill=\"#292F33\" d=\"M19 16c3 0 6 2 6 2s-3 1-6 0 0-2 0-2\"/><circle fill=\"#269\" cx=\"18\" cy=\"16\" r=\"3\"/><circle fill=\"#292F33\" cx=\"19\" cy=\"16\" r=\"1\"/><circle fill=\"#55ACEE\" cx=\"3\" cy=\"27\" r=\"2\"/><circle fill=\"#55ACEE\" cx=\"3\" cy=\"20\" r=\"2\"/><circle fill=\"#55ACEE\" cx=\"7\" cy=\"13\" r=\"2\"/><circle fill=\"#55ACEE\" cx=\"14\" cy=\"8\" r=\"2\"/><circle fill=\"#55ACEE\" cx=\"7.5\" cy=\"28.5\" r=\"1.5\"/><circle fill=\"#55ACEE\" cx=\"7.5\" cy=\"22.5\" r=\"1.5\"/><circle fill=\"#55ACEE\" cx=\"10.5\" cy=\"16.5\" r=\"1.5\"/><circle fill=\"#55ACEE\" cx=\"11\" cy=\"29\" r=\"1\"/><circle fill=\"#55ACEE\" cx=\"11\" cy=\"24\" r=\"1\"/><circle fill=\"#55ACEE\" cx=\"14\" cy=\"20\" r=\"1\"/></svg>", "raccoon": "<svg aria-hidden=\"true\" focusable=\"false\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 36 36\"><path fill=\"#99AAB5\" d=\"M10.668 5.616C9.032 2.479 4.439 1.005 3.584 2.298s.707 10.152 1.757 9.967c1.051-.185 5.327-6.649 5.327-6.649z\"/><path fill=\"#292F33\" d=\"M9.841 7.674c-1.27-2.68-4.696-4.82-5.304-3.745-.435.771.122 5.263.757 7.696l4.547-3.951z\"/><path fill=\"#99AAB5\" d=\"M25.284 5.616c1.636-3.137 6.228-4.611 7.084-3.318s-.708 10.152-1.758 9.967c-1.051-.185-5.326-6.649-5.326-6.649z\"/><path fill=\"#292F33\" d=\"M26.36 7.674c1.231-2.686 4.501-4.854 5.07-3.786.416.78-.178 5.425-.815 7.825L26.36 7.674z\"/><path fill=\"#99AAB5\" d=\"M33.13 13.316c-2.583-3.164-9.048-11.601-15.155-11.601S5.404 10.152 2.821 13.316C-.317 17.16-.23 21.613.573 24.193c.805 2.587 3.155 5.038 9.261 7.431 2.065.809 5.705 2.393 8.142 2.393s6.076-1.583 8.142-2.393c6.106-2.393 8.457-4.843 9.261-7.431.802-2.58.89-7.033-2.249-10.877z\"/><path fill=\"#E1E8ED\" d=\"M17.976 14.408c0-4.913-4.078-4.855-6.542-4.572C6.922 10.353.076 16.597.076 20.569c0 1.39.16 2.631.496 3.624.584 1.726 1.875 3.015 5.034 5.266 3.49-8.351 12.37-11.246 12.37-15.051z\"/><path fill=\"#292F33\" d=\"M17.976 15.777c0-2.399-4.389-3.04-6.649-2.678C6.443 13.882.587 20.633.572 24.07v.013c.002.006.001.111.001.111s.384 1.401 1.623 2.815c.867.991 2.346 2.068 3.333 2.584l.01-.011c2.952-3.861 6.877-6.416 10.022-7.617 1.763-.673 2.415-3.5 2.415-6.188z\"/><circle fill=\"#99AAB5\" cx=\"13.396\" cy=\"17.489\" r=\"1.527\"/><path fill=\"#E1E8ED\" d=\"M17.976 14.408c0-4.913 4.078-4.855 6.542-4.572 4.511.518 11.357 6.762 11.357 10.734 0 1.39-.16 2.631-.496 3.624-.584 1.726-1.875 3.015-5.034 5.266-3.489-8.352-12.369-11.247-12.369-15.052z\"/><path fill=\"#292F33\" d=\"M17.976 15.777c0-2.399 4.389-3.04 6.649-2.678 4.884.783 10.74 7.534 10.755 10.971v.013c-.002.006-.001.111-.001.111s-.384 1.401-1.623 2.815c-.868.991-2.347 2.068-3.333 2.584l-.01-.011c-2.952-3.861-6.877-6.416-10.022-7.617-1.763-.673-2.415-3.5-2.415-6.188z\"/><circle fill=\"#99AAB5\" cx=\"22.555\" cy=\"17.489\" r=\"1.527\"/><path fill=\"#66757F\" d=\"M20.746 22.102c-.923-1.073-1.75-19.035-2.77-19.035s-1.847 17.962-2.77 19.035h5.54z\"/><path fill=\"#E1E8ED\" d=\"M24.915 24.184c-1.636-2.06-4.164-3.705-6.94-3.705s-5.304 1.646-6.94 3.705c-1.388 1.748-1.388 3.061-.925 4.226.482 1.214 1.388 2.821 4.164 3.986.939.394 2.594 1.165 3.701 1.165 1.108 0 2.762-.771 3.701-1.165 2.776-1.165 3.682-2.772 4.164-3.986.463-1.165.463-2.478-.925-4.226z\"/><path fill=\"#292F33\" d=\"M21.614 28.372c-.689-.562-1.629.184-3.639.184s-2.95-.746-3.639-.184c-.689.562.585 2.308 3.639 2.308s4.328-1.746 3.639-2.308z\"/><path fill=\"#66757F\" d=\"M13.165 24.769c-.133 0-.268-.035-.391-.107-3.002-1.792-8.357-.913-9.664-.286-.378.184-.835.023-1.019-.357-.182-.381-.022-.837.358-1.019 1.744-.838 7.624-1.725 11.107.35.362.217.481.685.264 1.047-.142.239-.395.372-.655.372z\"/><path fill=\"#66757F\" d=\"M2.141 29.702c-.168 0-.337-.056-.478-.169-.328-.264-.38-.744-.116-1.073 1.455-1.807 4.896-4.888 11.581-5.216.419-.035.779.304.8.725.021.421-.304.779-.725.8-6.089.299-9.171 3.041-10.467 4.649-.151.187-.372.284-.595.284zm31.669 0c-.223 0-.443-.097-.594-.284-1.295-1.608-4.377-4.35-10.467-4.649-.42-.021-.745-.379-.725-.8.021-.42.383-.763.8-.725 6.685.328 10.124 3.409 11.58 5.216.264.329.213.809-.115 1.073-.141.113-.31.169-.479.169z\"/><path fill=\"#66757F\" d=\"M22.787 24.769c-.26 0-.514-.133-.657-.373-.216-.362-.097-.83.264-1.047 3.482-2.076 9.366-1.188 11.107-.35.381.182.541.638.358 1.018-.182.381-.636.544-1.018.358-1.31-.628-6.664-1.505-9.664.286-.123.074-.257.108-.39.108z\"/><path fill=\"#292F33\" d=\"M21.614 22.244c0 1.765-2.539 3.223-3.639 3.223-1.1 0-3.639-1.458-3.639-3.223s1.629-1.81 3.639-1.81 3.639.045 3.639 1.81z\"/></svg>", "snake": "<svg aria-hidden=\"true\" focusable=\"false\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 36 36\"><path fill=\"#DD2E44\" d=\"M11.84 7.634c-.719 0-2.295 2.243-3.567 1.029-.44-.419 1.818-1.278 1.727-2.017-.075-.607-2.842-1.52-1.875-2.099.967-.578 2.418.841 3.513.866 2.382.055 4.212-.853 4.238-.866.541-.274 1.195-.052 1.464.496.27.547.051 1.213-.488 1.486-.131.066-2.225 1.105-5.012 1.105z\"/><path fill=\"#77B255\" d=\"M27.818 36c-3.967 0-8.182-2.912-8.182-8.308 0-1.374-.89-1.661-1.637-1.661-.746 0-1.636.287-1.636 1.661 0 5.396-4.216 8.308-8.182 8.308S0 33.23 0 27.692C0 14.4 14.182 12.565 14.182 14.4c0 1.835-7.636-1.107-7.636 12.185 0 2.215.89 2.769 1.636 2.769.747 0 1.637-.287 1.637-1.661 0-5.395 4.215-8.308 8.182-8.308 3.966 0 8.182 2.912 8.182 8.308 0 1.374.89 1.661 1.637 1.661s1.636-.287 1.636-1.661V11.077c0-3.855-3.417-4.431-5.454-4.431 0 0-3.272 1.108-6.545 1.108s-4.364-2.596-4.364-4.431C13.091 1.488 17.455 0 24 0c6.546 0 12 4.451 12 11.077v16.615C36 33.088 31.784 36 27.818 36z\"/><circle fill=\"#292F33\" cx=\"19\" cy=\"3\" r=\"1\"/></svg>"};
+  const PARTS = ["a", "an", "long", "big", "small", "short", "beautiful", "sharp", "fur", "teeth", "feather", "feathers", "tail", "scales", "nose"];
+  const WS_GRID = ["SKSMARRFWEHM", "NPENURAEUIMM", "AEYTUPCAYBTS", "KAKPRHCTOWLC", "ECODSUOHEHEA", "UOPFUROEOTOL",
+                   "ACTBMYNRYPPE", "HKHUKAIWWKAS", "PUOTAILYOSRL", "CROCODILEWDA", "TEETHPUGUWIR", "BTOYWIURTORO"];
+  const WS_WORDS = ["CROCODILE", "FEATHER", "LEOPARD", "PEACOCK", "RACCOON", "SCALES", "SNAKE", "TEETH", "TAIL", "FUR"];
+
+  const EX = [
+    { id: "e1", title: "Look, say, cover, write, check", sub: "Copiar de memoria",
+      es: "Mira la palabra y fíjate en las letras rojas. Dila en voz alta, tápala y escríbela de memoria.",
+      data: ["l[eo]pard", "f[u]r", "sn[a]k[e]", "sc[a]l[e]s", "cro[c]od[i]le", "t[ee]th", "p[ea]co[ck]", "f[ea]ther", "ra[cc][oo]n", "t[ai]l"] },
+    { id: "e2", title: "Write the missing letters", sub: "Letras que faltan",
+      es: "Escribe las letras que faltan. Cada hueco es una letra.",
+      data: ["l[eo]pard", "f[u]r", "sn[a]ke", "sc[a]les", "crocod[i]le", "t[ee]th", "p[ea]cock", "f[ea]ther", "ra[cc]oon", "t[ai]l"] },
+    { id: "e3", title: "Circle the correct word", sub: "La palabra bien escrita",
+      es: "Toca la palabra que está bien escrita.",
+      data: [[["leopard", "lepard", "leopart"], 0], [["fer", "fur", "fure"], 1], [["sneik", "snak", "snake"], 2],
+             [["scales", "scals", "skeils"], 0], [["crocodail", "crocodile", "cocodrile"], 1], [["teath", "tiz", "teeth"], 2],
+             [["peacok", "peacock", "picock"], 1], [["feather", "fether", "feder"], 0], [["racon", "rakoon", "raccoon"], 2],
+             [["teil", "tail", "tayl"], 1]] },
+    { id: "e4", title: "Put the letters in order", sub: "Ordena las letras",
+      es: "Toca las letras en orden para formar la palabra. Si te equivocas, toca una letra de la fila de arriba para quitarla.",
+      data: [["RUF", "FUR"], ["LIAT", "TAIL"], ["KASEN", "SNAKE"], ["HETET", "TEETH"], ["SLECSA", "SCALES"], ["THEFARE", "FEATHER"],
+             ["PADROLE", "LEOPARD"], ["COCKAPE", "PEACOCK"], ["NOCCARO", "RACCOON"], ["DOCILECRO", "CROCODILE"]] },
+    { id: "e5", title: "What animal is it?", sub: "Escribe el animal",
+      es: "Mira el dibujo y escribe el nombre del animal.",
+      data: ["leopard", "crocodile", "peacock", "raccoon", "snake"] },
+    { id: "e6", title: "It's got or it hasn't got?", sub: "It's got / It hasn't got",
+      es: "Mira la tabla y elige It's got o It hasn't got.",
+      data: [["crocodile", "scales", 0], ["leopard", "scales", 1], ["peacock", "fur", 1], ["raccoon", "fur", 0], ["snake", "scales", 0],
+             ["crocodile", "feathers", 1], ["leopard", "fur", 0], ["peacock", "feathers", 0], ["raccoon", "feathers", 1], ["snake", "fur", 1]] },
+    { id: "e7", title: "Word search", sub: "Sopa de letras",
+      es: "Busca las 10 palabras (→ y ↓). Toca la primera letra y después la última.",
+      data: WS_WORDS },
+    { id: "e8", title: "Write the sentences", sub: "Frases con ✓ y ✗",
+      es: "✓ = It's got … · ✗ = It hasn't got … Empieza con mayúscula y acaba con punto.",
+      data: [["crocodile", "teeth", true], ["snake", "feathers", false], ["peacock", "feathers", true],
+             ["leopard", "scales", false], ["raccoon", "a tail", true], ["crocodile", "fur", false]] },
+    { id: "e9", title: "Make the question and answer", sub: "Preguntas con Has … got?",
+      es: "Toca las palabras en orden para hacer la pregunta. Después piensa en el animal y elige la respuesta.",
+      data: [{ animal: "crocodile", tiles: ["feathers", "a crocodile", "got", "Has"], ans: "Has a crocodile got feathers", yes: false },
+             { animal: "raccoon", tiles: ["got", "scales", "Has", "a raccoon"], ans: "Has a raccoon got scales", yes: false },
+             { animal: "peacock", tiles: ["a tail", "Has", "got", "a peacock"], ans: "Has a peacock got a tail", yes: true },
+             { animal: "leopard", tiles: ["got", "a leopard", "a nose", "Has"], ans: "Has a leopard got a nose", yes: true },
+             { animal: "crocodile", tiles: ["Has", "teeth", "got", "a crocodile"], ans: "Has a crocodile got teeth", yes: true }] },
+    { id: "e10", title: "has got = 's got", sub: "Forma larga y corta",
+      es: "Escribe la frase con la forma corta ('s got) o con la larga (has got). ¡Cuidado con el apóstrofo!",
+      data: [["He has got a snake.", "He's got a snake."], ["She has got a raccoon.", "She's got a raccoon."],
+             ["It has got scales.", "It's got scales."], ["She's got a peacock.", "She has got a peacock."],
+             ["It's got fur.", "It has got fur."], ["He's got a crocodile.", "He has got a crocodile."]] },
+    { id: "e11", title: "has or hasn't?", sub: "He, she, it",
+      es: "Elige la palabra que falta. Mira el símbolo: ✓ es sí, ✗ es no.",
+      data: [["She _ got a peacock. ✓", ["has", "hasn't"], 0], ["He _ got a crocodile. ✗", ["has", "hasn't"], 1],
+             ["_ it got scales?", ["Has", "Does"], 0], ["Has she got a snake? ✓ Yes, she _.", ["has", "hasn't"], 0],
+             ["Has he got a leopard? ✗ No, he _.", ["has", "hasn't"], 1], ["It _ got fur. ✗", ["has", "hasn't"], 1],
+             ["Has the peacock got feathers? ✓ Yes, _ has.", ["it", "he"], 0], ["The raccoon? _ got a long tail.", ["It's", "Its"], 0]] },
+    { id: "e12", title: "Describe an animal", sub: "Escribe sobre un animal",
+      es: "Piensa en un animal de la unidad y escribe tres frases sobre él.",
+      data: ["This is a …", "It's got …", "It hasn't got …"] },
+    { id: "e13", title: "Dictation", sub: "Dictado",
+      es: "Escucha y escribe. Puedes escucharlo las veces que quieras.",
+      data: [["leopard", "word"], ["crocodile", "word"], ["peacock", "word"], ["raccoon", "word"], ["feather", "word"],
+             ["teeth", "word"], ["scales", "word"], ["tail", "word"], ["She's got a peacock.", "sentence"],
+             ["Has it got scales?", "sentence"], ["No, it hasn't.", "sentence"]] }
+  ];
+  EX.forEach((d, i) => { d.n = i + 1; });
+  const total = { e1: 10, e2: 10, e3: 10, e4: 10, e5: 5, e6: 10, e7: 10, e8: 6, e9: 5, e10: 6, e11: 8, e12: 3, e13: 11 };
+  EX.forEach(d => { d.total = total[d.id]; });
+  const withAlt = w => [w].concat(ALT[w] || []);
+  const pic = a => h("span", { class: "pic", role: "img", "aria-label": a, html: ANIMAL[a] || "" });
+
+  /* ---------- Grammar gym: to have got ---------- */
+  const GYM = [
+    { id: "g1", label: "G1", title: "How it works", sub: "Cómo se construye", total: 3,
+      es: "Elige quién, qué tipo de frase y qué tiene. Mira cómo cambia la frase. Prueba las tres: ✓, ✗ y ?." },
+    { id: "g2", label: "G2", title: "He, she or it?", sub: "Quién", total: 8,
+      es: "Cambia el nombre por He, She o It. Chico → He · chica → She · animal o cosa → It.",
+      data: [["Tom (chico) has got a snake.", "has got a snake.", 0], ["Lucy (chica) has got a raccoon.", "has got a raccoon.", 1],
+             ["The crocodile has got big teeth.", "has got big teeth.", 2], ["My dad has got a leopard.", "has got a leopard.", 0],
+             ["My mum hasn't got a snake.", "hasn't got a snake.", 1], ["The peacock has got feathers.", "has got feathers.", 2],
+             ["Peter (chico) hasn't got a crocodile.", "hasn't got a crocodile.", 0], ["Anna (chica) has got a peacock.", "has got a peacock.", 1]] },
+    { id: "g8", title: "Who is missing?", sub: "Falta la persona", total: 6,
+      es: "A estas frases les falta la persona (He, She o It). Escríbelas bien. Entre paréntesis tienes de quién hablamos.",
+      data: [["Has got a snake. (Tom)", ["He has got a snake.", "He's got a snake."]],
+             ["Hasn't got fur. (the crocodile)", ["It hasn't got fur.", "It has not got fur."]],
+             ["Has got a peacock? (Lucy)", ["Has she got a peacock?"]],
+             ["Yes, has. (Tom)", ["Yes, he has."]],
+             ["No, hasn't. (the snake)", ["No, it hasn't."]],
+             ["Has got feathers. (the peacock)", ["It has got feathers.", "It's got feathers."]]] },
+    { id: "g3", title: "Choose the correct sentence", sub: "La frase bien hecha", total: 8,
+      es: "Solo una frase está bien construida. Tócala.",
+      data: [["✓ She · a snake", ["She has got a snake.", "Has got a snake.", "She have got a snake."], 0],
+             ["✗ He · a leopard", ["Hasn't got a leopard.", "He hasn't got a leopard.", "He not has got a leopard."], 1],
+             ["? it · scales", ["Has got scales?", "It has got scales?", "Has it got scales?"], 2],
+             ["? she · a raccoon", ["Has she got a raccoon?", "She has got a raccoon?", "Have she got a raccoon?"], 0],
+             ["Has it got feathers? ✓", ["Yes, it has got.", "Yes, it has.", "Yes, it is."], 1],
+             ["Has he got a crocodile? ✗", ["No, he hasn't.", "No, hasn't.", "No, he hasn't got."], 0],
+             ["✓ It · a long tail (forma corta)", ["It's got a long tail.", "Its got a long tail.", "It's has got a long tail."], 0],
+             ["✗ It · fur", ["It hasnt got fur.", "It has not fur.", "It hasn't got fur."], 2]] },
+    { id: "g4", label: "G4", title: "Build the sentence", sub: "Ordena las palabras", total: 8,
+      es: "Toca las palabras en orden. Mira el símbolo: ✓ afirmativa, ✗ negativa, ? pregunta.",
+      data: [["✓", ["got", "a snake", "She", "has"], "She has got a snake", "."],
+             ["✗", ["hasn't", "He", "fur", "got"], "He hasn't got fur", "."],
+             ["?", ["got", "it", "Has", "scales"], "Has it got scales", "?"],
+             ["✓", ["has", "a long tail", "It", "got"], "It has got a long tail", "."],
+             ["?", ["she", "a peacock", "Has", "got"], "Has she got a peacock", "?"],
+             ["✗", ["got", "She", "a crocodile", "hasn't"], "She hasn't got a crocodile", "."],
+             ["?", ["got", "a leopard", "he", "Has"], "Has he got a leopard", "?"],
+             ["✗", ["It", "got", "hasn't", "feathers"], "It hasn't got feathers", "."]] },
+    { id: "g5", label: "G5", title: "Make it negative and a question", sub: "Afirmativa → negativa y pregunta", total: 10,
+      es: "Escribe cada frase en negativa (✗) y en pregunta (?). Empieza con mayúscula y acaba con punto o con ?.",
+      data: [["He has got a snake.", "He hasn't got a snake.", "Has he got a snake?"],
+             ["She has got a raccoon.", "She hasn't got a raccoon.", "Has she got a raccoon?"],
+             ["It has got scales.", "It hasn't got scales.", "Has it got scales?"],
+             ["She's got a peacock.", "She hasn't got a peacock.", "Has she got a peacock?"],
+             ["It's got a long tail.", "It hasn't got a long tail.", "Has it got a long tail?"]] },
+    { id: "g6", label: "G6", title: "Short answers", sub: "Respuestas cortas", total: 6,
+      es: "Contesta corto: Yes, … has. o No, … hasn't. ¡En la respuesta corta no va got!",
+      data: [["Has she got a snake? ✓", "Yes, she has."], ["Has he got a leopard? ✗", "No, he hasn't."],
+             ["Has the peacock got feathers?", "Yes, it has."], ["Has the snake got fur?", "No, it hasn't."],
+             ["Has Tom got a raccoon? ✓", "Yes, he has."], ["Has Lucy got a crocodile? ✗", "No, she hasn't."]] },
+    { id: "g7", label: "G7", title: "Tom and Lucy's pets", sub: "Lee la tabla y escribe", total: 8,
+      es: "Mira la tabla de mascotas y escribe las frases. Tom es un chico (he) y Lucy es una chica (she).",
+      pets: { Tom: ["snake", "crocodile"], Lucy: ["raccoon", "peacock"] },
+      data: [["Tom · a snake", ["Tom has got a snake.", "Tom's got a snake.", "He has got a snake.", "He's got a snake."]],
+             ["Tom · a raccoon", ["Tom hasn't got a raccoon.", "Tom has not got a raccoon.", "He hasn't got a raccoon.", "He has not got a raccoon."]],
+             ["Lucy · a peacock", ["Lucy has got a peacock.", "Lucy's got a peacock.", "She has got a peacock.", "She's got a peacock."]],
+             ["Lucy · a crocodile", ["Lucy hasn't got a crocodile.", "Lucy has not got a crocodile.", "She hasn't got a crocodile.", "She has not got a crocodile."]],
+             ["Has Tom got a crocodile?", ["Yes, he has."]],
+             ["Has Lucy got a snake?", ["No, she hasn't."]],
+             ["Pregunta en inglés: ¿Tiene Lucy un mapache?", ["Has Lucy got a raccoon?", "Has she got a raccoon?"]],
+             ["Contesta tu pregunta según la tabla.", ["Yes, she has."]]] }
+  ];
+  // Labels follow the order on screen; ids stay stable so saved progress still matches.
+  GYM.forEach((g, i) => { g.group = "gym"; g.label = "G" + (i + 1); g.n = EX.length + 1; EX.push(g); });
+
+  /* ---------- Harder word searches ---------- */
+  const WS_GRIDS = {"s1": ["FOODEVEVRORC", "LMNAISHXOFKP", "LEBYEVKEEEFY", "EAYUOHDEGGSR", "HKEBIRDXEMSY", "SVZRIAHEWONS", "MEEHREPTILES", "ELMTYIXEQRWZ", "XTFEBEKTIILL", "VRKJWSLAMMAM", "XUZRWRWGNECK", "CTJIBUVSYWPB"], "s2": ["AESKOTLETTOCDA", "PMSLEOPARDECLH", "RECMSOTTTHACSE", "DRAATETHHEARLL", "RTLCLAASOENILA", "ALESOTCESEDTEE", "CESLCCALCOTCET", "CLLAHLKECAHASN", "OTMMEOCOIRTTII", "ORAMECRLLHECOA", "NUEATCLERERLTP", "OTTMAOOATRCDRA", "IIROHCEHHTPUOH", "ASREHTAEFCLCTL"], "s3": ["COMETTELECRCFCE", "NEAETSKOKLERTKO", "CDFLEOPARDAOSMT", "SSLCLEKANSGCEHK", "HLHAHMESHRTOLTR", "EATHAACCESKDADA", "LMFRSHTPKCAICTC", "LMTEIITEOEALSRC", "LATLAITCEAAESOO", "NMNLLTAUAHKCENO", "ELSECEHXRCCEKSN", "STSEPEEEOTHTEET", "ALCCGSLLRFLEHAN", "MOCRTGEHCSLEECA", "LLLAEASLPOHFEOA"]};
+  const WSX = [
+    { id: "s1", title: "Word search 1", sub: "Palabras nuevas · → ↓ ← ↑", dirs: "hv",
+      es: "Busca 10 palabras nuevas del tema. Van en horizontal o en vertical, ¡y algunas están al revés (← ↑)! Toca la primera letra y después la última.",
+      data: ["MAMMALS", "REPTILES", "TURTLE", "SHELL", "EGGS", "FOX", "NECK", "BIRD", "HAIR", "SNOW"] },
+    { id: "s2", title: "Word search 2", sub: "Más grande y con diagonales", dirs: "all",
+      es: "12 palabras en una sopa más grande. Pueden ir en cualquier dirección: horizontal, vertical, en diagonal y al revés.",
+      data: ["CROCODILE", "TORTOISE", "FEATHERS", "LEOPARD", "PEACOCK", "RACCOON", "CHEETAH", "MAMMALS", "SCALES", "TURTLE", "TEETH", "TAIL"] },
+    { id: "s3", title: "Word search 3", sub: "Pistas en español", dirs: "all",
+      es: "Aquí no están las palabras en inglés: lee la pista, piensa cómo se escribe en inglés y búscala. Los huecos te dicen cuántas letras tiene. Pueden ir en cualquier dirección.",
+      clues: { CROCODILE: "cocodrilo", FEATHERS: "plumas", REPTILES: "reptiles", LEOPARD: "leopardo", PEACOCK: "pavo real", RACCOON: "mapache",
+               CHEETAH: "guepardo", MAMMALS: "mamíferos", SCALES: "escamas", TURTLE: "tortuga", SNAKE: "serpiente", SHELL: "caparazón",
+               TEETH: "dientes", EGGS: "huevos", NECK: "cuello", FOX: "zorro" },
+      data: ["CROCODILE", "LEOPARD", "PEACOCK", "RACCOON", "SNAKE", "CHEETAH", "TURTLE", "FOX", "REPTILES", "MAMMALS",
+             "FEATHERS", "SCALES", "TEETH", "SHELL", "EGGS", "NECK"] }
+  ];
+  WSX.forEach((d, i) => { d.group = "ws"; d.label = "S" + (i + 1); d.total = d.data.length; d.grid = WS_GRIDS[d.id]; d.n = EX.length + 1; EX.push(d); });
+
+  /* ---------- Listening: true or false ---------- */
+  const LISTEN = [
+    { id: "l1", title: "Lucy's pet", sub: "Escucha: la mascota de Lucy",
+      text: "This is Lucy. She has got a pet. It's a raccoon! Its name is Rocky. Rocky has got grey fur and a long tail. The tail is black and white. Rocky hasn't got big teeth.",
+      data: [["Lucy has got a raccoon.", 1], ["The raccoon's name is Ricky.", 0], ["It has got grey fur.", 1],
+             ["It has got a short tail.", 0], ["It has got big teeth.", 0]] },
+    { id: "l2", title: "At the zoo", sub: "Escucha: en el zoo",
+      text: "Today Sam is at the zoo. He can see a crocodile. It's a reptile. It has got scales and big teeth. Then Sam can see a peacock. It's a bird. It has got beautiful blue and green feathers.",
+      data: [["Sam is at the zoo.", 1], ["The crocodile is a mammal.", 0], ["The crocodile has got big teeth.", 1],
+             ["The peacock has got fur.", 0], ["The peacock's feathers are blue and green.", 1]] },
+    { id: "l3", title: "Mia and Leo's pets", sub: "Escucha: ¿quién tiene qué?",
+      text: "Mia and Leo have got pets. Mia has got a snake. She hasn't got a cat. Leo hasn't got a snake. He has got a bird. It has got red and yellow feathers.",
+      data: [["Mia has got a snake.", 1], ["Mia has got a cat.", 0], ["Leo has got a snake.", 0],
+             ["Leo has got a bird.", 1], ["The bird has got blue feathers.", 0]] },
+    { id: "l4", title: "Guess the animal", sub: "Escucha: adivina el animal",
+      text: "This animal is a mammal. It lives in Africa. It has got yellow fur with black spots. It has got a long tail. It can run very, very fast. What is it? It's a cheetah!",
+      data: [["The animal is a reptile.", 0], ["It lives in Africa.", 1], ["It has got black spots.", 1],
+             ["It has got a short tail.", 0], ["It can run very fast.", 1]] },
+    { id: "l5", title: "The big tortoise", sub: "Escucha: la tortuga gigante",
+      text: "This is a very big tortoise. It's a reptile, and it lives on an island. It has got a hard shell and a long neck. It hasn't got teeth. Tortoises lay eggs. They walk very slowly.",
+      data: [["The tortoise is very big.", 1], ["It's a mammal.", 0], ["It has got a long neck.", 1],
+             ["It has got teeth.", 0], ["It walks very fast.", 0]] }
+  ];
+  LISTEN.forEach((d, i) => {
+    d.group = "listen"; d.label = "L" + (i + 1); d.total = d.data.length; d.n = EX.length + 1;
+    d.es = "Escucha el texto todas las veces que quieras (también más despacio). Después lee cada frase y elige True (verdad) o False (falso).";
+    EX.push(d);
+  });
+
+  const marked = s => s.split(/([✓✗])/).map(p => p === "✓" ? h("span", { class: "mark yes" }, "✓") : p === "✗" ? h("span", { class: "mark no" }, "✗") : p);
+  function buildParts(who, form, thing) {
+    if (form === "q") return [["Has", "verb"], [who.toLowerCase(), "subj"], ["got", "got"], [thing, "thing"], ["?", "end"]];
+    return [[who, "subj"], [form === "neg" ? "hasn't" : "has", "verb"], ["got", "got"], [thing, "thing"], [".", "end"]];
+  }
+  const partsText = parts => parts.map(p => p[0]).join(" ").replace(/ ([.?])$/, "$1");
+  const chips = (parts, small) => h("span", { class: "sent" + (small ? " small" : "") }, parts.map(([w, r]) => h("span", { class: "w w-" + r }, w)));
+  function ruleCard(open) {
+    const row = (label, parts, note) => h("div", { class: "rrow" }, h("span", { class: "rlabel" }, marked(label)), chips(parts, true), h("span", { class: "rnote" }, note));
+    return h("details", { class: "recuerda", open: !!open }, h("summary", {}, "Recuerda cómo se construye"),
+      row("✓ Afirmativa", buildParts("She", "aff", "a snake"), "Forma corta: She's got a snake."),
+      row("✗ Negativa", buildParts("She", "neg", "a snake"), "hasn't = has not"),
+      row("? Pregunta", buildParts("She", "q", "a snake"), "Has salta al principio y she va detrás, en minúscula."),
+      h("div", { class: "rrow" }, h("span", { class: "rlabel" }, "Respuesta corta"),
+        h("span", { class: "sent small" }, h("span", { class: "w w-subj" }, "Yes, she has."), h("span", { class: "w w-verb" }, "No, she hasn't.")),
+        h("span", { class: "rnote" }, "Sin got. Chico → he · chica → she · animal o cosa → it.")),
+      h("p", { class: "rwarn" }, "¡No te olvides de la persona! Sin He, She o It la frase no está completa."));
+  }
+
+  function hintHave(n, t) {
+    const l = n.toLowerCase(), tl = norm(t).toLowerCase();
+    const isQ = tl.endsWith("?"), isShort = /^(yes|no),/.test(tl);
+    if (/\bhave\b/.test(l)) return "Con he, she e it se usa has, no have.";
+    if (/\b(does|doesn't|don't|do)\b/.test(l)) return "Con have got no se usa do ni does.";
+    if (/\bhasnt\b|has'nt|\bhasn t\b/.test(l)) return "Falta el apóstrofo: hasn't.";
+    if (/\bits got\b/.test(l)) return "Falta el apóstrofo: It's got.";
+    if (isShort) {
+      if (/^(yes|no),?\s+(has|hasn't)\b/.test(l)) return "¡Falta la persona! Yes, he / she / it has. — No, he / she / it hasn't.";
+      const want = tl.startsWith("yes") ? "yes" : "no";
+      if (!l.startsWith(want)) return want === "yes" ? "La respuesta es Yes (sí lo tiene)." : "La respuesta es No (no lo tiene).";
+      if (/\bgot\b/.test(l)) return "En la respuesta corta no se pone got: Yes, she has. / No, she hasn't.";
+      const pw = tl.replace(/,/g, " ").split(/\s+/)[1], pn = l.replace(/,/g, " ").split(/\s+/)[1];
+      if (pn && pw && pn !== pw) return `Revisa la persona: aquí es ${pw}. Chico → he, chica → she, animal o cosa → it.`;
+      if (!n.includes(",")) return "Falta la coma después de Yes o No.";
+      return null;
+    }
+    if (!isQ && /^(has|hasn't|has not)\s+got\b/.test(l)) return "¡Falta la persona! ¿Quién lo tiene? Empieza con He, She o It.";
+    if (isQ && /^has\s+got\b/.test(l)) return /\b(he|she|it)\b/.test(l) ? "El orden es: Has + persona + got + … ?" : "¡Falta la persona! Has + he / she / it + got … ?";
+    if (!/\bgot\b/.test(l)) return "Falta got.";
+    if (isQ) {
+      if (!/^has\b/.test(l)) return "Una pregunta empieza con Has: Has + persona + got + … ?";
+      if (!n.startsWith("Has")) return "Empieza con mayúscula: Has.";
+      if (!n.endsWith("?")) return "Una pregunta termina con ?";
+      if (l.replace(/\?$/, "").split(" ")[2] !== "got") return "El orden es: Has + persona + got + …";
+      return null;
+    }
+    if (n.endsWith("?")) return "No es una pregunta: termina con punto.";
+    if (/^has\b/.test(l)) return "Así empieza una pregunta. Aquí va primero la persona: … has got …";
+    const tNeg = /hasn't|has not/.test(tl), nNeg = /hasn't|has not/.test(l);
+    if (tNeg && !nNeg) return /\bnot\b|\bno\b/.test(l) ? "La negativa es hasn't got (o has not got)." : "Tiene que ser negativa (✗): hasn't got.";
+    if (!tNeg && nNeg) return "Tiene que ser afirmativa (✓): has got.";
+    const subj = s => s.split(/[ ']/)[0], P = ["he", "she", "it"];
+    if (P.includes(subj(tl)) && P.includes(subj(l)) && subj(tl) !== subj(l)) return `Revisa la persona: aquí es ${subj(tl)}.`;
+    return null;
+  }
+
+
+  /* ---------- State (this device only) ---------- */
+  const KEY = "animals-circuit-v2";
+  let S = null;
+  try { const raw = localStorage.getItem(KEY); if (raw) S = JSON.parse(raw); } catch (e) { S = null; }
+  if (!S || typeof S !== "object" || !S.ex) S = { ex: {}, review: [] };
+  if (!Array.isArray(S.review)) S.review = [];
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* progress just won't persist */ } }
+  function stOf(id) {
+    const st = S.ex[id] || (S.ex[id] = {});
+    st.res = st.res || {}; st.wrong = st.wrong || {}; st.val = st.val || {}; st.found = st.found || {}; st.pos = st.pos || 0;
+    return st;
+  }
+
+  /* ---------- Helpers ---------- */
+  function h(tag, props, ...kids) {
+    const e = document.createElement(tag);
+    for (const [k, v] of Object.entries(props || {})) {
+      if (k === "class") e.className = v;
+      else if (k === "html") e.innerHTML = v;
+      else if (k.startsWith("on") && typeof v === "function") e.addEventListener(k.slice(2), v);
+      else if (v === true) e.setAttribute(k, "");
+      else if (v !== false && v != null) e.setAttribute(k, v);
+    }
+    for (const c of kids.flat()) {
+      if (c == null || c === false) continue;
+      e.append(c.nodeType ? c : document.createTextNode(String(c)));
+    }
+    return e;
+  }
+  const plain = s => s.replace(/[\[\]]/g, "");
+  const tricky = s => s.replace(/\[([^\]]+)\]/g, '<span class="t">$1</span>');
+  const norm = s => String(s).replace(/[’‘`´]/g, "'").replace(/\s+/g, " ").trim();
+  const lw = s => norm(s).toLowerCase().replace(/\.+$/, "").trim();
+  const strip = s => norm(s).toLowerCase().replace(/[.?!,]/g, "").replace(/\s+/g, " ").trim();
+  function lev(a, b) {
+    const m = a.length, n = b.length; const d = Array.from({ length: m + 1 }, (_, i) => [i]);
+    for (let j = 1; j <= n; j++) d[0][j] = j;
+    for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++)
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    return d[m][n];
+  }
+  const CHEERS = ["¡Bien!", "¡Genial!", "¡Perfecto!", "¡Muy bien!", "¡Eso es!", "¡Fenomenal!"];
+  const cheer = () => CHEERS[Math.floor(Math.random() * CHEERS.length)];
+  function shake(el) { el.classList.remove("shake"); void el.offsetWidth; el.classList.add("shake"); }
+  function setFb(el, ok, text, solution) {
+    el.className = "fb " + (ok ? "good" : "miss");
+    el.textContent = text;
+    if (solution) {
+      const sol = h("span", { class: "sol" }, " Solución: ");
+      sol.append(typeof solution === "string" ? h("b", {}, solution) : solution);
+      el.append(sol);
+    }
+  }
+  function inp(props) {
+    return h("input", Object.assign({ type: "text", autocomplete: "off", autocorrect: "off", autocapitalize: "off",
+      spellcheck: "false", enterkeyhint: "done" }, props || {}));
+  }
+
+  function compare(v, answers, mode) {
+    if (mode === "have") {
+      const r = compare(v, answers, "sentence");
+      return r.ok ? r : { ok: false, msg: hintHave(norm(v), answers[0]) || r.msg };
+    }
+    if (mode === "word") {
+      const a = lw(v);
+      if (answers.some(x => lw(x) === a)) return { ok: true };
+      if (answers.some(x => lw(x).replace(/'/g, "") === a.replace(/'/g, ""))) return { ok: false, msg: "Falta el apóstrofo ( ' )." };
+      return { ok: false, msg: "Revisa las letras." };
+    }
+    const n = norm(v);
+    if (answers.some(x => norm(x) === n)) return { ok: true };
+    let best = answers[0], bd = Infinity;
+    for (const x of answers) { const d = lev(strip(x), strip(n)); if (d < bd) { bd = d; best = x; } }
+    return { ok: false, msg: hint(n, best) };
+  }
+  function hint(n, t) {
+    if (strip(n) === strip(t)) {
+      const a = n.replace(/[.?!,]/g, "").replace(/\s+/g, " ").trim();
+      const b = norm(t).replace(/[.?!,]/g, "").replace(/\s+/g, " ").trim();
+      if (a !== b) return "Revisa las mayúsculas.";
+      const end = t.slice(-1);
+      if (n.slice(-1) !== end) return end === "?" ? "Una pregunta termina con ?" : "Termina la frase con un punto.";
+      return "Revisa la coma.";
+    }
+    const nw = strip(n).split(" "), tw = strip(t).split(" ");
+    for (let i = 0; i < Math.max(nw.length, tw.length); i++) {
+      if (nw[i] !== tw[i]) {
+        if (nw[i] == null) return "Te falta alguna palabra.";
+        if (tw[i] == null) return "Sobra alguna palabra.";
+        if (nw[i].replace(/'/g, "") === tw[i].replace(/'/g, "")) return `Falta el apóstrofo en «${nw[i]}».`;
+        return `Revisa la palabra «${nw[i]}».`;
+      }
+    }
+    return "Revisa la frase.";
+  }
+
+  /* ---------- Speech ---------- */
+  const canSpeak = "speechSynthesis" in window && typeof window.SpeechSynthesisUtterance !== "undefined";
+  let voice = null;
+  function pickVoice() {
+    try {
+      const vs = speechSynthesis.getVoices();
+      voice = vs.find(v => /^en[-_]GB$/i.test(v.lang)) || vs.find(v => /^en[-_]GB/i.test(v.lang)) || vs.find(v => /^en/i.test(v.lang)) || null;
+    } catch (e) { voice = null; }
+  }
+  if (canSpeak) { pickVoice(); try { speechSynthesis.addEventListener("voiceschanged", pickVoice); } catch (e) { /* older browsers */ } }
+  function speak(text, slow) {
+    if (!canSpeak) return;
+    try {
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = voice ? voice.lang : "en-GB";
+      if (voice) u.voice = voice;
+      u.rate = slow ? 0.55 : 0.85;
+      speechSynthesis.speak(u);
+    } catch (e) { /* speech unavailable */ }
+  }
+  const SPEAKER = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9H3zm13.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg>';
+  function listenBtns(text) {
+    if (!canSpeak) return null;
+    return h("span", { class: "listen" },
+      h("button", { type: "button", class: "btn ghost sm", html: SPEAKER + "Escuchar", onclick: () => speak(text) }),
+      h("button", { type: "button", class: "btn ghost sm", onclick: () => speak(text, true) }, "Más despacio"));
+  }
+
+
+  /* ---------- Listening ---------- */
+  function listening(def, box) {
+    if (canSpeak) {
+      box.append(h("div", { class: "listen-card" },
+        h("span", { class: "listen-ico", html: SPEAKER }),
+        h("div", {}, h("p", { class: "listen-t" }, "Escucha con atención"),
+          h("div", { class: "listen-btns" },
+            h("button", { type: "button", class: "btn", html: SPEAKER + "Escuchar", onclick: () => speak(def.text) }),
+            h("button", { type: "button", class: "btn ghost", onclick: () => speak(def.text, true) }, "Más despacio")))));
+    } else {
+      box.append(h("div", { class: "note" }, "Este dispositivo no puede leer en voz alta. Pide a mamá o papá que te lean el texto: está en «Ver el texto», al final."));
+    }
+    def.data.forEach(([s, tf], idx) => box.append(choiceRow(def, idx, h("span", { class: "prompt" }, s), ["True", "False"], tf ? 0 : 1, null)));
+    box.append(h("details", { class: "recuerda listen-text" }, h("summary", {}, "Ver el texto (mejor cuando termines)"), h("p", {}, def.text)));
+  }
+
+  /* ---------- Word search ---------- */
+  function wordSearch(def, box, G, words, o) {
+    const st = stOf(def.id), n = G.length, cells = [];
+    const grid = h("div", { class: "ws", role: "grid", "aria-label": "Sopa de letras", style: "--cols:" + n });
+    const list = h("ul", { class: "wl" + (o.clues ? " clues" : "") });
+    const msg = h("div", { class: "fb", "aria-live": "polite", style: "margin-top:10px" });
+    let start = null;
+    for (let r = 0; r < n; r++) {
+      cells.push([]);
+      for (let c = 0; c < n; c++) {
+        const b = h("button", { type: "button", class: "cell", "aria-label": `${G[r][c]}, fila ${r + 1}, columna ${c + 1}`, onclick: () => tap(r, c) }, G[r][c]);
+        cells[r].push(b); grid.append(b);
+      }
+    }
+    function item(w) {
+      const found = !!st.found[w];
+      if (!o.clues) return h("li", { class: found ? "found" : "" }, w);
+      const a = w.toLowerCase();
+      return h("li", { class: found ? "found" : "" }, ANIMAL[a] ? pic(a) : h("span", { class: "pic" }),
+        h("span", { class: "es" }, o.clues[w]),
+        h("span", { class: "gaps", "aria-label": found ? w : `${w.length} letras` }, [...w].map(ch => h("span", { class: "gap-l" }, found ? ch : ""))));
+    }
+    function paint() {
+      cells.flat().forEach(b => b.classList.remove("found"));
+      Object.values(st.found).forEach(cs => cs.forEach(([r, c]) => cells[r][c].classList.add("found")));
+      list.innerHTML = ""; list.append(...words.map(item));
+    }
+    function flashBad(cs) { cs.forEach(([r, c]) => cells[r][c].classList.add("bad")); setTimeout(() => cs.forEach(([r, c]) => cells[r][c].classList.remove("bad")), 700); }
+    function tap(r, c) {
+      if (!start) { start = [r, c]; cells[r][c].classList.add("sel"); return; }
+      const [r0, c0] = start; cells[r0][c0].classList.remove("sel"); start = null;
+      if (r0 === r && c0 === c) return;
+      const straight = r0 === r || c0 === c, diag = Math.abs(r - r0) === Math.abs(c - c0);
+      if (!(straight || (o.diag && diag))) {
+        flashBad([[r0, c0], [r, c]]);
+        setFb(msg, false, o.lineMsg || "Las palabras van en línea recta: horizontal, vertical o diagonal.");
+        return;
+      }
+      const cs = [], dr = Math.sign(r - r0), dc = Math.sign(c - c0);
+      for (let i = 0, rr = r0, cc = c0; i <= Math.max(Math.abs(r - r0), Math.abs(c - c0)); i++, rr += dr, cc += dc) cs.push([rr, cc]);
+      const s = cs.map(([a, b]) => G[a][b]).join(""), rev = [...s].reverse().join("");
+      const w = words.find(x => !st.found[x] && (x === s || x === rev));
+      if (w) {
+        st.found[w] = cs; markDone(def, words.indexOf(w)); paint();
+        setFb(msg, true, o.clues ? `${cheer()} ${w} = ${o.clues[w]}.` : `${cheer()} Has encontrado ${w}.`);
+      } else if (words.some(x => st.found[x] && (x === s || x === rev))) {
+        setFb(msg, false, "Esa palabra ya la has encontrado.");
+      } else {
+        flashBad(cs);
+        setFb(msg, false, "Ahí no hay ninguna palabra" + (o.clues ? " de las pistas" : " de la lista") + ". Toca la primera y la última letra.");
+      }
+    }
+    box.append(h("div", { class: "ws-wrap" + (o.clues ? " stack" : "") }, grid, list), msg);
+    paint();
+  }
+
+  /* ---------- Scoring ---------- */
+  function stats(def) {
+    const st = stOf(def.id); const vals = Object.values(st.res);
+    return { done: vals.length, total: def.total, first: vals.filter(v => v === "ok").length, complete: vals.length >= def.total };
+  }
+  function medalOf(s) {
+    if (!s.complete) return null;
+    const r = s.first / s.total;
+    return r >= 0.9 ? "gold" : r >= 0.6 ? "silver" : "bronze";
+  }
+  const MEDAL_ES = { gold: "Oro", silver: "Plata", bronze: "Bronce" };
+  const medalEl = m => h("span", { class: "medal " + m, "aria-label": "Medalla de " + MEDAL_ES[m].toLowerCase() }, "★");
+
+  let current = null;
+  function addReview(w) { if (!w) return; w = plain(w).toLowerCase(); if (!S.review.includes(w)) S.review.push(w); }
+  function markWrong(def, idx, word) {
+    const st = stOf(def.id); st.wrong[idx] = (st.wrong[idx] || 0) + 1; addReview(word); save(); return st.wrong[idx];
+  }
+  function markDone(def, idx, val) {
+    const st = stOf(def.id); if (st.res[idx]) return;
+    st.res[idx] = st.wrong[idx] ? "ok2" : "ok";
+    if (val != null) st.val[idx] = val;
+    save(); drawLanes();
+    if (current === def) drawFooter(def);
+  }
+
+  /* ---------- Lane progress ---------- */
+  function drawLanes() {
+    const lanes = document.getElementById("lanes"); lanes.innerHTML = ""; lanes.style.setProperty("--n", EX.length);
+    let finished = 0;
+    EX.forEach(def => {
+      const s = stats(def), m = medalOf(s);
+      if (m) finished++;
+      lanes.append(h("span", { class: "seg " + (m || (s.done ? "part" : "")) }));
+    });
+    document.getElementById("lanes-label").textContent = `Estaciones terminadas: ${finished} de ${EX.length}`;
+  }
+
+  /* ---------- Home ---------- */
+  const home = document.getElementById("home"), station = document.getElementById("station");
+  function showHome() {
+    current = null; station.hidden = true; home.hidden = false; home.innerHTML = "";
+    const GROUPS = [["main", "Circuito del tema 2", "Vocabulario, ortografía y frases del tema."],
+                    ["gym", "Gimnasio de gramática: to have got", "Para aprender a construir frases afirmativas, negativas y preguntas con has got. Empieza por G1."],
+                    ["ws", "Sopas de letras difíciles", "Más vocabulario del tema 2. Cada sopa es más difícil que la anterior: empieza por S1."],
+                    ["listen", "Listening: true or false", "Escucha un texto corto y decide si cada frase es verdad (True) o mentira (False)."]];
+    GROUPS.forEach(([g, title, sub]) => {
+      const list = EX.filter(d => (d.group || "main") === g);
+      if (!list.length) return;
+      const grid = h("div", { class: "grid" });
+      list.forEach(def => {
+        const s = stats(def), m = medalOf(s);
+        const status = m ? [medalEl(m), MEDAL_ES[m]] : s.done ? `${s.done} de ${s.total}` : "Sin empezar";
+        grid.append(h("button", { type: "button", class: "card", onclick: () => openStation(def) },
+          h("span", { class: "lane" + (def.label ? " gym" : "") }, def.label || def.n),
+          h("span", { class: "t1" }, def.title),
+          h("span", { class: "t2" }, status)));
+      });
+      home.append(h("h2", { class: "group" }, title), h("p", { class: "muted group-sub" }, sub), grid);
+    });
+
+    const rv = h("section", { class: "review" }, h("h2", {}, "Para repasar"));
+    if (S.review.length) {
+      rv.append(h("p", { class: "muted", style: "margin:0" }, "Palabras en las que te has equivocado alguna vez." + (canSpeak ? " Tócalas para escucharlas." : "")));
+      rv.append(h("div", { class: "chips" }, S.review.map(w => h("button", { type: "button", class: "chip", onclick: () => speak(w) }, w))));
+    } else {
+      rv.append(h("p", { class: "muted", style: "margin:0" }, "Aquí aparecerán las palabras que falles, para repasarlas al final."));
+    }
+    home.append(rv);
+
+    const foot = h("div", { class: "foot" });
+    const resetBtn = h("button", { type: "button", class: "btn ghost sm" }, "Empezar de cero");
+    resetBtn.addEventListener("click", () => {
+      foot.innerHTML = "";
+      foot.append(h("div", { class: "confirm" }, "¿Borrar todo el progreso y la lista de repaso?",
+        h("button", { type: "button", class: "btn sm", onclick: () => { S = { ex: {}, review: [] }; save(); drawLanes(); showHome(); } }, "Sí, borrar"),
+        h("button", { type: "button", class: "btn ghost sm", onclick: showHome }, "Cancelar")));
+    });
+    foot.append(resetBtn, h("span", { class: "muted", style: "font-size:.9rem" }, "El progreso se guarda en este dispositivo. Dibujos de animales: Twemoji (CC BY 4.0)."));
+    home.append(foot);
+  }
+
+  /* ---------- Station shell ---------- */
+  let footEl = null;
+  function openStation(def) {
+    current = def; home.hidden = true; station.hidden = false; station.innerHTML = "";
+    const count = h("span", { class: "count", id: "st-count" });
+    station.append(
+      h("button", { type: "button", class: "btn ghost sm", onclick: showHome }, "← Circuito"),
+      h("div", { class: "st-head" }, h("span", { class: "lane" + (def.label ? " gym" : "") }, def.label || def.n), h("h2", {}, def.title), count),
+      h("p", { class: "es" }, def.es));
+    const box = h("div", { class: "box" });
+    station.append(box);
+    RENDER[def.id](def, box);
+    footEl = h("div");
+    station.append(footEl);
+    drawFooter(def);
+    window.scrollTo(0, 0);
+  }
+  function drawFooter(def) {
+    if (!footEl) return;
+    const s = stats(def), m = medalOf(s);
+    const c = document.getElementById("st-count"); if (c) c.textContent = `${s.done} de ${s.total} hechos`;
+    footEl.innerHTML = "";
+    if (m) footEl.append(h("div", { class: "done-banner" }, medalEl(m),
+      h("span", {}, `¡Estación terminada! Medalla de ${MEDAL_ES[m].toLowerCase()}: ${s.first} de ${s.total} a la primera.`)));
+    const next = EX[EX.indexOf(def) + 1];
+    const bar = h("div", { class: "stfoot" },
+      h("span", { class: "score" }, `${s.done} / ${s.total}`),
+      h("button", { type: "button", class: "btn ghost sm", onclick: () => askRepeat(bar, def) }, "Repetir estación"),
+      next ? h("button", { type: "button", class: "btn", onclick: () => openStation(next) }, "Siguiente estación →")
+           : h("button", { type: "button", class: "btn", onclick: showHome }, "Volver al circuito"));
+    footEl.append(bar);
+  }
+  function askRepeat(bar, def) {
+    bar.innerHTML = "";
+    bar.append(h("div", { class: "confirm" }, "¿Empezar esta estación otra vez?",
+      h("button", { type: "button", class: "btn sm", onclick: () => { delete S.ex[def.id]; save(); drawLanes(); openStation(def); } }, "Sí"),
+      h("button", { type: "button", class: "btn ghost sm", onclick: () => drawFooter(def) }, "No")));
+  }
+  function focusNext(row) {
+    const all = [...station.querySelectorAll("input:not([disabled])")];
+    const nx = all.find(i => row.compareDocumentPosition(i) & Node.DOCUMENT_POSITION_FOLLOWING);
+    if (nx) nx.focus({ preventScroll: false });
+  }
+
+  /* ---------- Row builders ---------- */
+  function typeRow(def, idx, o) {
+    const st = stOf(def.id);
+    const input = inp({ id: `${def.id}-${idx}`, class: o.wide ? "wide" : "", "aria-label": o.aria || "Respuesta" });
+    const btn = h("button", { type: "button", class: "btn check" }, "Comprobar");
+    const msg = h("div", { class: "fb", "aria-live": "polite" });
+    const row = h("div", { class: "item" }, h("span", { class: "num" }, idx + 1),
+      h("div", { class: "body" }, o.top || null,
+        h("div", { class: "line" }, o.before ? h("span", { class: "prompt" }, o.before) : null, input,
+          o.after ? h("span", { class: "prompt" }, o.after) : null, btn),
+        msg));
+    function lock(v) { input.value = v; input.disabled = true; input.classList.add("ok"); btn.remove(); }
+    if (st.res[idx]) lock(st.val[idx] != null ? st.val[idx] : (o.answers ? o.answers[0] : ""));
+    function check() {
+      const v = input.value;
+      if (!v.trim()) { input.focus(); return; }
+      const r = o.validate ? o.validate(v) : compare(v, o.answers, o.mode);
+      if (r.ok) { markDone(def, idx, norm(v)); lock(norm(v)); setFb(msg, true, cheer()); focusNext(row); }
+      else {
+        const n = markWrong(def, idx, o.review);
+        input.classList.add("bad"); shake(input);
+        setFb(msg, false, r.msg || "Casi. Inténtalo otra vez.", n >= 2 && o.answers ? o.answers[0] : null);
+      }
+    }
+    btn.addEventListener("click", check);
+    input.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); check(); } });
+    input.addEventListener("input", () => input.classList.remove("bad"));
+    return row;
+  }
+
+  function choiceRow(def, idx, prompt, options, correct, reviewWord, onDone) {
+    const st = stOf(def.id);
+    const msg = h("div", { class: "fb", "aria-live": "polite" });
+    const btns = options.map(o => h("button", { type: "button", class: "opt" }, o));
+    const row = h("div", { class: "item" }, h("span", { class: "num" }, idx + 1),
+      h("div", { class: "body" }, prompt ? h("div", { class: "line" }, prompt) : null, h("div", { class: "opts" }, btns), msg));
+    function lock() { btns.forEach((b, k) => { b.disabled = true; if (k === correct) b.classList.add("ok"); }); if (onDone) onDone(); }
+    if (st.res[idx]) lock();
+    btns.forEach((b, k) => b.addEventListener("click", () => {
+      if (k === correct) { markDone(def, idx); lock(); setFb(msg, true, cheer()); }
+      else { b.classList.add("bad"); b.disabled = true; shake(b); markWrong(def, idx, reviewWord); setFb(msg, false, "Esa no. Prueba otra."); }
+    }));
+    return row;
+  }
+
+  function tileRow(def, idx, tiles, answer, o) {
+    const st = stOf(def.id); const words = !!o.words;
+    const pool = h("div", { class: "pool" }), strip = h("div", { class: "strip" }), msg = h("div", { class: "fb", "aria-live": "polite" });
+    const body = h("div", { class: "body" }, o.top || null, strip, pool, msg);
+    const row = h("div", { class: "item" }, h("span", { class: "num" }, idx + 1), body);
+    const target = words ? answer.split(" ") : answer.split("");
+    let placed = [], locked = false;
+    if (words) { // multi-word tiles such as "the sports centre"
+      target.length = 0;
+      let rest = answer;
+      while (rest.length) { const t = tiles.find(x => rest === x || rest.startsWith(x + " ")); if (!t) break; target.push(t); rest = rest.slice(t.length).trim(); }
+    }
+    function solvedOrder() {
+      const used = new Set(); return target.map(t => { const k = tiles.findIndex((x, i) => x === t && !used.has(i)); used.add(k); return k; });
+    }
+    function render() {
+      pool.innerHTML = ""; strip.innerHTML = "";
+      tiles.forEach((t, k) => pool.append(h("button", { type: "button", class: "tile" + (placed.includes(k) ? " used" : ""),
+        disabled: placed.includes(k) || locked, onclick: () => { placed.push(k); render(); maybeCheck(); } }, t)));
+      if (words) {
+        placed.forEach((k, j) => strip.append(h("button", { type: "button", class: "slot", disabled: locked,
+          onclick: () => { placed.splice(j, 1); render(); } }, tiles[k])));
+        if (!placed.length) strip.append(h("span", { class: "muted hint" }, "Toca las palabras en orden"));
+        strip.append(h("span", { class: "qmark" }, o.end || "?"));
+      } else {
+        for (let j = 0; j < target.length; j++) {
+          const k = placed[j];
+          strip.append(h("button", { type: "button", class: "slot", disabled: locked || k == null, "aria-label": "Quitar letra",
+            onclick: () => { placed.splice(j, 1); render(); } }, k != null ? tiles[k] : ""));
+        }
+      }
+      if (locked) pool.hidden = true;
+    }
+    function maybeCheck() {
+      if (placed.length !== tiles.length) return;
+      const got = placed.map(k => tiles[k]).join(words ? " " : "");
+      if (got === answer) {
+        locked = true; strip.classList.add("ok"); render();
+        if (o.onSolved) o.onSolved(body, msg, false); else { markDone(def, idx); setFb(msg, true, cheer()); }
+      } else {
+        const n = markWrong(def, idx, words ? null : answer);
+        strip.classList.add("bad"); shake(strip);
+        setFb(msg, false, words ? "Ese orden no es correcto. Prueba otra vez." : "No es esa palabra. Prueba otra vez.",
+          n >= 2 ? (words ? answer + (o.end || "?") : answer.toLowerCase()) : null);
+        setTimeout(() => { placed = []; strip.classList.remove("bad"); render(); }, 900);
+      }
+    }
+    if (st.res[idx]) {
+      placed = solvedOrder(); locked = true; strip.classList.add("ok");
+      render(); if (o.onSolved) o.onSolved(body, msg, true);
+    } else render();
+    return row;
+  }
+
+  /* ---------- Stations ---------- */
+  const RENDER = {
+    e1(def, box) {
+      const st = stOf(def.id), words = def.data;
+      const dots = h("div", { class: "dots" }), card = h("div", { class: "flash" });
+      box.append(dots, card);
+      let mode = st.res[st.pos] ? "done" : "look", note = "";
+      const nextPending = () => { for (let k = 1; k <= words.length; k++) { const j = (st.pos + k) % words.length; if (!st.res[j]) return j; } return null; };
+      function drawDots() {
+        dots.innerHTML = "";
+        words.forEach((w, i) => dots.append(h("button", { type: "button", class: "dot " + (st.res[i] || "") + (i === st.pos ? " cur" : ""),
+          "aria-label": `Palabra ${i + 1}`, onclick: () => { st.pos = i; mode = "look"; note = ""; save(); draw(); } }, i + 1)));
+      }
+      function draw() {
+        drawDots(); card.innerHTML = "";
+        const i = st.pos, w = words[i], p = plain(w);
+        const step = h("div", { class: "step" }, `Palabra ${i + 1} de ${words.length}`);
+        if (mode === "look") {
+          card.append(step, h("div", { class: "big", html: tricky(w) }), listenBtns(p),
+            note ? h("div", { class: "fb miss" }, note) : null,
+            h("div", { class: "actions" }, h("button", { type: "button", class: "btn", onclick: () => { mode = "write"; draw(); } }, "Tapar y escribir")));
+        } else if (mode === "write") {
+          const input = inp({ id: "e1-input", class: "wide", "aria-label": "Escribe la palabra" });
+          const go = () => {
+            if (!input.value.trim()) { input.focus(); return; }
+            if (withAlt(p).some(x => lw(x) === lw(input.value))) { markDone(def, i); mode = "done"; note = ""; }
+            else { markWrong(def, i, p); mode = "look"; note = "Casi. Mírala otra vez, fíjate en las letras rojas y vuelve a intentarlo."; }
+            draw();
+          };
+          input.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); go(); } });
+          card.append(step, h("div", { class: "big hidden", "aria-hidden": "true" }, "? ? ?"), listenBtns(p),
+            h("div", { class: "line center", style: "width:100%" }, input, h("button", { type: "button", class: "btn check", onclick: go }, "Comprobar")));
+          setTimeout(() => input.focus(), 30);
+        } else {
+          const nx = nextPending();
+          card.append(step, h("div", { class: "big", html: tricky(w) }), h("div", { class: "fb good" }, cheer()),
+            h("div", { class: "actions" }, nx != null
+              ? h("button", { type: "button", class: "btn", onclick: () => { st.pos = nx; mode = "look"; save(); draw(); } }, "Siguiente palabra →")
+              : h("span", { class: "muted" }, "¡Has hecho todas las palabras!")));
+        }
+      }
+      draw();
+    },
+
+    e2(def, box) {
+      def.data.forEach((w, idx) => {
+        const st = stOf(def.id);
+        const word = h("div", { class: "gapword" }), inputs = [], expected = [];
+        const re = /\[([^\]]+)\]|([^\[]+)/g; let m;
+        while ((m = re.exec(w))) {
+          if (m[1]) for (const ch of m[1]) {
+            const x = inp({ class: "gap", maxlength: "1", "aria-label": "Letra que falta", id: `e2-${idx}-${inputs.length}` });
+            inputs.push(x); expected.push(ch); word.append(x);
+          } else for (const ch of m[2]) word.append(ch === " " ? h("span", { class: "sp" }) : h("span", { class: "ch" }, ch));
+        }
+        const btn = h("button", { type: "button", class: "btn check" }, "Comprobar");
+        const msg = h("div", { class: "fb", "aria-live": "polite" });
+        const row = h("div", { class: "item" }, h("span", { class: "num" }, idx + 1),
+          h("div", { class: "body" }, h("div", { class: "line" }, word, btn), msg));
+        const lock = () => { inputs.forEach((x, k) => { x.value = expected[k]; x.disabled = true; x.classList.add("ok"); }); btn.remove(); };
+        if (st.res[idx]) lock();
+        function check() {
+          if (inputs.some(x => !x.value.trim())) { setFb(msg, false, "Rellena todos los huecos."); return; }
+          let ok = true;
+          inputs.forEach((x, k) => { const good = x.value.toLowerCase() === expected[k]; x.classList.toggle("bad", !good); if (!good) ok = false; });
+          if (ok) { markDone(def, idx); lock(); setFb(msg, true, cheer()); }
+          else {
+            const n = markWrong(def, idx, plain(w)); shake(word);
+            setFb(msg, false, "Las letras en rojo no están bien.", n >= 2 ? h("b", { html: tricky(w) }) : null);
+          }
+        }
+        inputs.forEach((x, k) => {
+          x.addEventListener("input", () => { x.classList.remove("bad"); x.value = x.value.slice(-1); if (x.value && inputs[k + 1]) inputs[k + 1].focus(); });
+          x.addEventListener("keydown", e => {
+            if (e.key === "Backspace" && !x.value && inputs[k - 1]) inputs[k - 1].focus();
+            if (e.key === "Enter") { e.preventDefault(); check(); }
+          });
+        });
+        btn.addEventListener("click", check);
+        box.append(row);
+      });
+    },
+
+    e3(def, box) {
+      def.data.forEach(([opts, c], idx) => box.append(choiceRow(def, idx, null, opts, c, opts[c])));
+    },
+
+    e4(def, box) {
+      def.data.forEach(([scr, ans], idx) => box.append(tileRow(def, idx, scr.split(""), ans, {})));
+    },
+
+    e5(def, box) {
+      def.data.forEach((a, idx) => box.append(typeRow(def, idx, {
+        top: h("div", { class: "line" }, pic(a)),
+        before: "This is a", after: ".", answers: withAlt(a), mode: "word", review: a, aria: "Nombre del animal" })));
+    },
+
+    e6(def, box) {
+      const FACTS = { crocodile: ["scales"], leopard: ["fur"], peacock: ["feathers"], raccoon: ["fur"], snake: ["scales"] };
+      const animals = Object.keys(FACTS), parts = ["scales", "fur", "feathers"];
+      const table = h("table", { class: "chart" },
+        h("thead", {}, h("tr", {}, h("th", {}, ""), animals.map(a => h("th", {}, pic(a), h("small", {}, a))))),
+        h("tbody", {}, parts.map(p => h("tr", {}, h("th", {}, p),
+          animals.map(a => FACTS[a].includes(p) ? h("td", { class: "mark yes" }, "✓") : h("td", { class: "mark no" }, "✗"))))));
+      box.append(h("div", { class: "chart-wrap" }, table));
+      def.data.forEach(([a, part, c], idx) => {
+        const blank = h("span", { class: "blank" }, " ");
+        const prompt = h("span", { class: "prompt" }, pic(a), " ", blank, " " + part + ".");
+        box.append(choiceRow(def, idx, prompt, ["It's got", "It hasn't got"], c, null, () => { blank.textContent = c ? "It hasn't got" : "It's got"; }));
+      });
+    },
+
+    e7(def, box) { wordSearch(def, box, WS_GRID, WS_WORDS, { lineMsg: "Las palabras van en línea recta: → o ↓." }); },
+    s1(def, box) { wordSearch(def, box, def.grid, def.data, { lineMsg: "En esta sopa las palabras van en horizontal o en vertical, no en diagonal." }); },
+    s2(def, box) { wordSearch(def, box, def.grid, def.data, { diag: true }); },
+    s3(def, box) { wordSearch(def, box, def.grid, def.data, { diag: true, clues: def.clues }); },
+    l1(def, box) { listening(def, box); }, l2(def, box) { listening(def, box); }, l3(def, box) { listening(def, box); },
+    l4(def, box) { listening(def, box); }, l5(def, box) { listening(def, box); },
+
+    e8(def, box) {
+      def.data.forEach(([a, part, yes], idx) => {
+        const answers = yes ? [`It's got ${part}.`, `It has got ${part}.`] : [`It hasn't got ${part}.`, `It has not got ${part}.`];
+        box.append(typeRow(def, idx, {
+          top: h("div", { class: "line" }, pic(a), h("span", { class: "prompt" }, a + " · " + part), h("span", { class: "mark " + (yes ? "yes" : "no") }, yes ? "✓" : "✗")),
+          answers, mode: "have", wide: true, aria: "Escribe la frase" }));
+      });
+    },
+
+    e9(def, box) {
+      def.data.forEach((q, idx) => {
+        const st = stOf(def.id); const correct = q.yes ? 0 : 1;
+        const top = h("div", { class: "line" }, pic(q.animal));
+        box.append(tileRow(def, idx, q.tiles, q.ans, { words: true, top, onSolved: (body, msg, already) => {
+          const btns = ["Yes, it has.", "No, it hasn't."].map(t => h("button", { type: "button", class: "opt" }, t));
+          const lock = () => btns.forEach((b, k) => { b.disabled = true; if (k === correct) b.classList.add("ok"); });
+          body.insertBefore(h("div", { class: "opts" }, btns), msg);
+          if (st.res[idx]) { lock(); return; }
+          if (!already) setFb(msg, true, "¡Bien! Ahora elige la respuesta.");
+          btns.forEach((b, k) => b.addEventListener("click", () => {
+            if (k === correct) { markDone(def, idx); lock(); setFb(msg, true, cheer()); }
+            else { b.classList.add("bad"); b.disabled = true; shake(b); markWrong(def, idx, null); setFb(msg, false, "Piensa en el animal: ¿lo tiene o no?"); }
+          }));
+        } }));
+      });
+    },
+
+    e10(def, box) {
+      def.data.forEach(([src, ans], idx) => box.append(typeRow(def, idx, {
+        top: h("div", { class: "line" }, h("span", { class: "prompt" }, src), h("span", { class: "muted", style: "font-size:1rem" }, ans.includes("'s got") ? "→ forma corta" : "→ forma larga")),
+        answers: [ans], mode: "have", wide: true, aria: "Escribe la frase" })));
+    },
+
+    e11(def, box) {
+      def.data.forEach(([text, opts, c], idx) => {
+        const [pre, post] = text.split("_");
+        const blank = h("span", { class: "blank" }, " ");
+        const marked = s => s.split(/([✓✗])/).map(p => p === "✓" ? h("span", { class: "mark yes" }, "✓") : p === "✗" ? h("span", { class: "mark no" }, "✗") : p);
+        const prompt = h("span", { class: "prompt" }, marked(pre), blank, marked(post));
+        box.append(choiceRow(def, idx, prompt, opts, c, null, () => { blank.textContent = opts[c]; }));
+      });
+    },
+
+    e12(def, box) {
+      const ANIMALS = Object.keys(ANIMAL);
+      const checkWords = obj => {
+        for (const w of obj.toLowerCase().split(" ")) {
+          if (PARTS.includes(w)) continue;
+          const near = PARTS.find(k => k.length > 2 && lev(k, w) <= 2);
+          return { ok: false, msg: near ? `Revisa cómo se escribe «${w}».` : "Usa palabras de la unidad: fur, teeth, feathers, a tail, scales…" };
+        }
+        return { ok: true };
+      };
+      const valThis = v => {
+        const n = norm(v);
+        if (!/^This\b/.test(n)) return { ok: false, msg: "Empieza con This (en mayúscula)." };
+        if (!n.endsWith(".")) return { ok: false, msg: "Termina la frase con un punto." };
+        const m = n.slice(0, -1).match(/^This is a (\w+)$/);
+        if (!m) return { ok: false, msg: "Escribe: This is a … (leopard, snake, crocodile, peacock o raccoon)." };
+        const k = m[1].toLowerCase();
+        if (ANIMALS.includes(k)) return { ok: true };
+        const near = ANIMALS.find(x => lev(x, k) <= 2);
+        return { ok: false, msg: near ? `Revisa cómo se escribe «${m[1]}».` : "Elige un animal de la unidad: leopard, snake, crocodile, peacock o raccoon." };
+      };
+      const valGot = neg => v => {
+        const n = norm(v);
+        if (!/^It\b/.test(n)) return { ok: false, msg: "Empieza con It (en mayúscula)." };
+        if (!neg && /^Its\b/.test(n)) return { ok: false, msg: "Falta el apóstrofo: It's." };
+        if (neg && /^It (hasnt|has'nt)\b/i.test(n)) return { ok: false, msg: "Falta el apóstrofo: hasn't." };
+        if (!n.endsWith(".")) return { ok: false, msg: "Termina la frase con un punto." };
+        const m = n.slice(0, -1).match(neg ? /^It (?:hasn't|has not) got ([A-Za-z ]+)$/ : /^It(?:'s| has) got ([A-Za-z ]+)$/);
+        if (!m) return { ok: false, msg: neg ? "Escribe: It hasn't got …" : "Escribe: It's got …" };
+        return checkWords(m[1].trim());
+      };
+      const vals = [valThis, valGot(false), valGot(true)];
+      def.data.forEach((label, idx) => box.append(typeRow(def, idx, {
+        top: h("div", { class: "line" }, h("span", { class: "prompt muted" }, label)), validate: vals[idx], wide: true, aria: label })));
+    },
+
+    e13(def, box) {
+      if (!canSpeak) box.append(h("div", { class: "note" }, "Este dispositivo no puede leer en voz alta. Pide a mamá o papá que te lo dicte: tienen el botón «Ver» en cada línea."));
+      def.data.forEach(([t, mode], idx) => {
+        const secret = h("span", { class: "prompt", hidden: true }, t);
+        const peek = h("button", { type: "button", class: "btn ghost sm", onclick: () => { secret.hidden = !secret.hidden; peek.textContent = secret.hidden ? "Ver (mamá/papá)" : "Ocultar"; } }, "Ver (mamá/papá)");
+        box.append(typeRow(def, idx, {
+          top: h("div", { class: "line" }, listenBtns(t), peek, secret),
+          answers: withAlt(t), mode, wide: mode === "sentence", review: mode === "word" ? t : null, aria: "Escribe lo que oyes" }));
+      });
+    },
+
+    g1(def, box) {
+      const WHO = ["He", "She", "It"], FORMS = [["aff", "✓ Afirmativa"], ["neg", "✗ Negativa"], ["q", "? Pregunta"]];
+      const THINGS = ["a snake", "a leopard", "a raccoon", "a long tail", "fur", "scales", "feathers"];
+      const EXPLAIN = {
+        aff: w => `Afirmativa: primero la persona (${w}), luego has got y lo que tiene. Termina con punto.`,
+        neg: w => `Negativa: primero la persona (${w}), luego hasn't got y lo que no tiene. hasn't = has not.`,
+        q: w => `Pregunta: Has salta al principio. Después la persona (${w.toLowerCase()}, en minúscula), got, lo que tiene y ?`
+      };
+      let who = "She", form = "aff", thing = "a snake";
+      const controls = h("div", { class: "bcontrols" }), out = h("div", { class: "build-out" });
+      const group = (label, items, get, set) => h("div", { class: "bgroup" }, h("span", { class: "blabel" }, label),
+        h("div", { class: "opts" }, items.map(it => {
+          const val = Array.isArray(it) ? it[0] : it, txt = Array.isArray(it) ? it[1] : it;
+          return h("button", { type: "button", class: "opt", "aria-pressed": String(get() === val), onclick: () => { set(val); draw(true); } }, marked(txt));
+        })));
+      function draw(user) {
+        controls.innerHTML = "";
+        controls.append(group("1. ¿Quién lo tiene?", WHO, () => who, v => { who = v; }),
+          group("2. ¿Qué frase?", FORMS, () => form, v => { form = v; }),
+          group("3. ¿Qué tiene?", THINGS, () => thing, v => { thing = v; }));
+        const parts = buildParts(who, form, thing);
+        out.innerHTML = "";
+        out.append(chips(parts), listenBtns(partsText(parts)), h("p", { class: "bexplain" }, EXPLAIN[form](who)));
+        if (form === "aff") out.append(h("p", { class: "bexplain muted" }, "Forma corta: ", h("b", {}, `${who}'s got ${thing}.`)));
+        if (form === "q") out.append(h("p", { class: "bexplain" }, "Respuestas cortas: ",
+          h("b", {}, `Yes, ${who.toLowerCase()} has.`), " / ", h("b", {}, `No, ${who.toLowerCase()} hasn't.`)));
+        if (user) markDone(def, ["aff", "neg", "q"].indexOf(form));
+      }
+      box.append(controls, out, h("div", { style: "height:14px" }), ruleCard(true));
+      draw(false);
+    },
+
+    g2(def, box) {
+      box.append(ruleCard(false));
+      def.data.forEach(([src, rest, c], idx) => {
+        const opts = ["He", "She", "It"], blank = h("span", { class: "blank" }, " ");
+        const prompt = h("span", { class: "prompt" }, h("span", { class: "muted" }, src), h("br"), "→ ", blank, " " + rest);
+        box.append(choiceRow(def, idx, prompt, opts, c, null, () => { blank.textContent = opts[c]; }));
+      });
+    },
+
+    g8(def, box) {
+      box.append(ruleCard(false));
+      def.data.forEach(([wrong, answers], idx) => box.append(typeRow(def, idx, {
+        top: h("div", { class: "line" }, h("span", { class: "prompt" }, h("s", { class: "wrongs" }, wrong.replace(/ \(.*\)$/, "")), " ", h("span", { class: "muted" }, wrong.match(/\(.*\)$/)[0]))),
+        answers, mode: "have", wide: true, aria: "Escribe la frase bien" })));
+    },
+
+    g3(def, box) {
+      box.append(ruleCard(false));
+      def.data.forEach(([p, opts, c], idx) => box.append(choiceRow(def, idx, h("span", { class: "prompt" }, marked(p)), opts, c, null)));
+    },
+
+    g4(def, box) {
+      box.append(ruleCard(false));
+      def.data.forEach(([sym, tiles, ans, end], idx) => box.append(tileRow(def, idx, tiles, ans, {
+        words: true, end, top: h("div", { class: "line" }, h("span", { class: "prompt" }, marked(sym === "?" ? "? Pregunta" : sym === "✓" ? "✓ Afirmativa" : "✗ Negativa"))) })));
+    },
+
+    g5(def, box) {
+      box.append(ruleCard(false));
+      def.data.forEach(([base, neg, q], k) => {
+        box.append(h("p", { class: "gbase" }, base));
+        box.append(typeRow(def, k * 2, { top: h("div", { class: "line" }, h("span", { class: "prompt" }, marked("✗ Negativa"))), answers: [neg, neg.replace("hasn't", "has not")], mode: "have", wide: true, aria: "Frase negativa" }));
+        box.append(typeRow(def, k * 2 + 1, { top: h("div", { class: "line" }, h("span", { class: "prompt" }, "? Pregunta")), answers: [q], mode: "have", wide: true, aria: "Pregunta" }));
+      });
+    },
+
+    g6(def, box) {
+      box.append(ruleCard(false));
+      def.data.forEach(([qq, ans], idx) => box.append(typeRow(def, idx, {
+        top: h("div", { class: "line" }, h("span", { class: "prompt" }, marked(qq))), answers: [ans], mode: "have", wide: true, aria: "Respuesta corta" })));
+    },
+
+    g7(def, box) {
+      const animals = ["snake", "raccoon", "peacock", "crocodile"];
+      const table = h("table", { class: "chart" },
+        h("thead", {}, h("tr", {}, h("th", {}, ""), animals.map(a => h("th", {}, pic(a), h("small", {}, a))))),
+        h("tbody", {}, Object.entries(def.pets).map(([who, has]) => h("tr", {}, h("th", {}, who + (who === "Tom" ? " (he)" : " (she)")),
+          animals.map(a => has.includes(a) ? h("td", { class: "mark yes" }, "✓") : h("td", { class: "mark no" }, "✗"))))));
+      box.append(h("div", { class: "chart-wrap" }, table), ruleCard(false));
+      def.data.forEach(([p, answers], idx) => box.append(typeRow(def, idx, {
+        top: h("div", { class: "line" }, h("span", { class: "prompt" }, p)), answers, mode: "have", wide: true, aria: "Escribe la frase" })));
+    }
+  };
+
+  drawLanes();
+  showHome();
+})();
+</script>

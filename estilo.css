@@ -1,0 +1,55 @@
+/* Repaso de 3º — shared styles for the subject and unit index pages.
+   VOICE: cheerful school notebook, calm enough for daily homework.
+   IDEA: a row of coloured subject folders, like the ones in a school bag.
+   COLOUR: each subject keeps one colour (English red, Cono green, Lengua blue) on a warm paper ground.
+   TYPE: Lilita One for titles (same as the circuits), Andika for reading.
+   LAYOUT: one column of big tap targets; three across on wide screens. */
+:root {
+  color-scheme: light dark;
+  --bg: #fff7ea; --card: #ffffff; --ink: #2a2433; --muted: #6b6475; --line: #eadfcd;
+  --en: #e4574f; --cn: #2e8b57; --le: #2f6fd1;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #1d1a22; --card: #29252f; --ink: #f4eff8; --muted: #b4acbd; --line: #3b3542; --en: #ff7a6f; --cn: #4fc486; --le: #6ea2ff; }
+}
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.55 "Andika", "Segoe UI", system-ui, sans-serif; overflow-x: clip; }
+.wrap { max-width: 1000px; margin: 0 auto; padding: max(28px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 40px max(16px, env(safe-area-inset-left)); }
+h1, h2, .name { font-family: "Lilita One", "Arial Rounded MT Bold", sans-serif; font-weight: 400; letter-spacing: .3px; }
+h1 { font-size: clamp(2.1rem, 7vw, 3.2rem); line-height: 1.05; margin: 0 0 10px; text-wrap: balance; }
+h2 { font-size: 1.6rem; margin: 0 0 4px; }
+.kicker { margin: 0 0 6px; font-weight: 700; color: var(--muted); }
+.lead { margin: 0; max-width: 38rem; color: var(--muted); }
+.hero { margin-bottom: 26px; }
+.back { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; color: var(--muted); text-decoration: none; margin-bottom: 6px; }
+.back:hover, .back:focus-visible { color: var(--ink); }
+
+.subjects { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 18px; }
+.subject {
+  --c: var(--en); position: relative; display: grid; gap: 4px; padding: 22px 22px 20px; border-radius: 26px;
+  background: var(--c); color: #fff; text-decoration: none; box-shadow: 0 6px 0 rgba(0,0,0,.18); min-height: 210px; align-content: start;
+}
+.subject.cn { --c: var(--cn); } .subject.le { --c: var(--le); }
+@media (prefers-color-scheme: dark) { .subject { color: #17141b; } }
+a.subject:hover { transform: translateY(-2px); }
+a.subject:active { transform: translateY(3px); box-shadow: 0 3px 0 rgba(0,0,0,.18); }
+a.subject:focus-visible { outline: 4px solid var(--ink); outline-offset: 4px; }
+.subject .badge { width: 64px; height: 64px; color: var(--c); margin-bottom: 8px; }
+.subject .badge svg { width: 100%; height: 100%; display: block; }
+.subject .name { font-size: 2rem; line-height: 1.1; }
+.subject .what { opacity: .92; }
+.subject .go { margin-top: 12px; font-weight: 700; display: inline-block; background: rgba(255,255,255,.22); border-radius: 999px; padding: 6px 14px; justify-self: start; }
+.subject.soon { filter: saturate(.35); opacity: .75; }
+.subject.soon .go { background: rgba(0,0,0,.12); }
+
+.units { display: grid; gap: 18px; }
+.unit { background: var(--card); border: 2px solid var(--line); border-radius: 24px; padding: 20px; display: grid; gap: 14px; }
+.unit p { margin: 0; color: var(--muted); }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.btn { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 10px 18px; border-radius: 16px; font-weight: 700; text-decoration: none; }
+.btn.main { background: var(--en); color: #fff; box-shadow: 0 4px 0 rgba(0,0,0,.18); }
+.btn.alt { border: 2px solid var(--line); color: var(--ink); background: var(--bg); }
+.btn:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+.tags { display: flex; flex-wrap: wrap; gap: 6px; padding: 0; margin: 0; list-style: none; }
+.tags li { background: var(--bg); border: 1.5px solid var(--line); border-radius: 999px; padding: 2px 12px; font-size: .9rem; }
+.foot { margin-top: 30px; color: var(--muted); font-size: .9rem; }

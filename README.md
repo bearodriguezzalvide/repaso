@@ -1,0 +1,8 @@
+# Repaso de 3º
+
+Ejercicios interactivos para repasar 3º de Primaria. Se publica con GitHub Pages.
+
+- `index.html`: asignaturas
+- `ingles/`: circuitos de Unit 1 y Unit 2 y fichas en PDF
+
+Dibujos de animales: [Twemoji](https://github.com/twitter/twemoji), CC BY 4.0.
