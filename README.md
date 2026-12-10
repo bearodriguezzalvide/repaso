@@ -4,5 +4,7 @@ Ejercicios interactivos para repasar 3º de Primaria. Se publica con GitHub Page
 
 - `index.html`: asignaturas
 - `ingles/`: circuitos de Unit 1 y Unit 2 y fichas en PDF
+- `cono/`: Science Notebook (Unit 2 Amazing Animals)
+- `lengua/`: Cuaderno de Lengua y Cuaderno SA3
 
 Dibujos de animales: [Twemoji](https://github.com/twitter/twemoji), CC BY 4.0.

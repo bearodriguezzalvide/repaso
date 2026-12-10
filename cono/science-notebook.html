@@ -1,0 +1,1419 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Science Notebook</title>
+<style>
+  :root {
+    --fondo: #f3faf4;
+    --tarjeta: #ffffff;
+    --texto: #2b2d42;
+    --suave: #6c6f85;
+    --primario: #2a9d8f;
+    --primario-osc: #1f7a6f;
+    --acierto: #2a9d4f;
+    --acierto-fondo: #e3f7e9;
+    --fallo: #d62839;
+    --fallo-fondo: #fde4e6;
+    --elegido: #ffbe0b;
+    --borde: #dde8df;
+    --es: #b5541c;
+    --radio: 18px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--fondo);
+    color: var(--texto);
+    font-family: "Segoe UI Rounded", "Nunito", "Segoe UI", system-ui, sans-serif;
+    font-size: 20px;
+    display: flex;
+    justify-content: center;
+    padding: 16px;
+  }
+  main { width: 100%; max-width: 720px; }
+  h1 { font-size: 1.6em; margin: 8px 0 4px; text-align: center; }
+  .subtitulo { text-align: center; color: var(--suave); margin: 0 0 18px; }
+  .tarjeta {
+    background: var(--tarjeta);
+    border-radius: var(--radio);
+    box-shadow: 0 4px 0 var(--borde);
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+  .tarjeta h2 { font-size: 1.05em; margin: 0 0 12px; }
+  .opciones { display: flex; flex-wrap: wrap; gap: 10px; }
+  .casilla {
+    display: flex; align-items: center; gap: 8px;
+    border: 3px solid var(--borde);
+    border-radius: 14px;
+    padding: 10px 16px;
+    cursor: pointer;
+    user-select: none;
+    background: #fff;
+  }
+  .casilla:has(input:checked) { border-color: var(--primario); background: #e6f6f3; }
+  .casilla input { width: 22px; height: 22px; accent-color: var(--primario); }
+  button { font: inherit; border: none; border-radius: 16px; cursor: pointer; touch-action: manipulation; }
+  .btn-grande {
+    display: block; width: 100%; padding: 18px;
+    font-size: 1.2em; font-weight: 700;
+    background: var(--primario); color: #fff;
+    box-shadow: 0 5px 0 var(--primario-osc);
+  }
+  .btn-grande:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--primario-osc); }
+  .btn-grande:disabled { background: #b8c4d6; box-shadow: 0 5px 0 #98a3b3; cursor: not-allowed; transform: none; }
+  .btn-suave {
+    background: #fff; color: var(--primario-osc); font-weight: 700;
+    padding: 10px 16px; box-shadow: 0 3px 0 var(--borde); font-size: .9em;
+  }
+  .aviso { color: var(--fallo); text-align: center; min-height: 1.4em; margin: 8px 0 0; font-size: .9em; }
+  .barra-top { display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin-bottom: 8px; }
+  #ayuda { padding: 8px 14px; border-radius: 999px; }
+  body.ayuda #ayuda { background: #fff1e6; color: var(--es); box-shadow: 0 3px 0 #f3d2bb; }
+  .cabecera { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+  .cabecera h1 { margin: 0; font-size: 1.3em; }
+
+  /* Ayuda en español: solo se ve con el botón 🇪🇸 activado */
+  .es { display: none; color: var(--es); font-size: .78em; font-weight: 600; font-style: italic; }
+  body.ayuda .es { display: block; }
+
+  /* Menú */
+  .menu { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+  .tema {
+    text-align: left; background: var(--tarjeta); color: var(--texto);
+    padding: 18px; box-shadow: 0 4px 0 var(--borde); border: 3px solid transparent;
+  }
+  .tema:hover { border-color: var(--primario); }
+  .tema:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--borde); }
+  .tema .icono { font-size: 2.2em; display: block; }
+  .tema b { display: block; font-size: 1.05em; margin: 6px 0 2px; }
+  .tema span.desc { color: var(--suave); font-size: .8em; display: block; }
+  .tema.ancho { grid-column: 1 / -1; }
+
+  /* Juego */
+  .barra { height: 14px; background: var(--borde); border-radius: 10px; overflow: hidden; margin: 4px 0 6px; }
+  .barra > div { height: 100%; width: 0; background: var(--elegido); transition: width .3s; }
+  .marcador { display: flex; justify-content: space-between; align-items: center; color: var(--suave); font-size: .85em; margin-bottom: 12px; }
+  .tipo { text-align: center; font-weight: 700; color: var(--primario-osc); margin: 0; }
+  .consigna { text-align: center; color: var(--suave); margin: 4px 0 14px; font-size: .9em; }
+  .consigna.multi { color: #8a4b00; font-weight: 700; }
+  .centro { text-align: center; }
+  .emoji { text-align: center; font-size: 3.6em; line-height: 1.15; }
+  .animal { text-align: center; font-size: 2.2em; font-weight: 800; margin: 2px 0; }
+  .frase { text-align: center; font-size: 1.3em; font-weight: 700; margin: 8px 0 4px; line-height: 1.45; }
+  .hueco { display: inline-block; min-width: 3em; border-bottom: 4px solid var(--elegido); }
+  .botones { display: grid; gap: 10px; margin-top: 16px; }
+  .botones.uno { grid-template-columns: 1fr; }
+  .botones.dos { grid-template-columns: repeat(2, 1fr); }
+  .botones.tres { grid-template-columns: repeat(3, 1fr); }
+  .resp {
+    padding: 14px 10px; font-size: 1.02em; font-weight: 700;
+    background: #fff; color: var(--texto);
+    border: 3px solid var(--borde); box-shadow: 0 4px 0 var(--borde);
+    min-height: 64px; position: relative;
+  }
+  .resp:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--borde); }
+  .resp.elegido { border-color: var(--elegido); background: #fff4d1; }
+  .resp.bien { border-color: var(--acierto); background: var(--acierto-fondo); color: var(--acierto); }
+  .resp.mal { border-color: var(--fallo); background: var(--fallo-fondo); color: var(--fallo); }
+  .resp:disabled { cursor: default; }
+  .resp .es { margin-top: 2px; }
+  .num {
+    position: absolute; top: -10px; left: -10px; width: 30px; height: 30px; border-radius: 50%;
+    background: var(--elegido); color: var(--texto); font-size: .8em;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .feedback { margin-top: 16px; padding: 14px 16px; border-radius: 14px; text-align: center; display: none; }
+  .feedback.bien { display: block; background: var(--acierto-fondo); color: var(--acierto); }
+  .feedback.mal { display: block; background: var(--fallo-fondo); color: var(--texto); }
+  .feedback .titular { font-weight: 800; }
+  .feedback .porque { display: block; margin-top: 6px; font-size: .92em; color: var(--texto); font-weight: 600; }
+  #comprobar, #siguiente { margin-top: 14px; display: none; }
+  .feedback .btn-suave { margin-top: 8px; }
+  .voz-grande { font-size: 1.25em; padding: 16px 28px; }
+
+  /* Deletrear */
+  .huecos { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 14px 0 4px; }
+  .huecos .letra {
+    width: 1.7em; height: 1.9em; border-bottom: 4px solid var(--elegido);
+    font-size: 1.5em; font-weight: 800; text-align: center; line-height: 1.9em;
+  }
+  .huecos .prefijo { font-size: 1.3em; font-weight: 700; color: var(--suave); align-self: flex-end; margin-right: 8px; padding-bottom: 4px; }
+  .huecos.bien .letra { border-color: var(--acierto); color: var(--acierto); }
+  .huecos.mal .letra { border-color: var(--fallo); color: var(--fallo); }
+  .fichas { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 16px; }
+  .ficha { width: 58px; min-height: 58px; padding: 0; font-size: 1.4em; }
+  .ficha:disabled { opacity: .3; }
+
+  /* Final */
+  .estrellas { text-align: center; font-size: 3em; letter-spacing: 6px; margin: 4px 0; }
+  .nota-final { text-align: center; font-size: 2em; font-weight: 800; margin: 0; }
+  .mensaje { text-align: center; color: var(--suave); margin: 4px 0 0; }
+  .fallos { list-style: none; padding: 0; margin: 0; }
+  .fallos li { padding: 10px 0; border-bottom: 1px solid var(--borde); font-size: .9em; }
+  .fallos li:last-child { border-bottom: none; }
+  .fallos b { color: var(--acierto); }
+  .fallos s { color: var(--fallo); }
+  .acciones { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 14px; }
+  .oculto { display: none !important; }
+
+  /* Glosario */
+  .glosario { width: 100%; border-collapse: collapse; font-size: .92em; }
+  .glosario td { padding: 7px 4px; border-bottom: 1px solid var(--borde); vertical-align: top; }
+  .glosario td:first-child { font-weight: 700; width: 48%; }
+  .glosario td:last-child { color: var(--es); }
+
+  @media (max-width: 480px) {
+    body { font-size: 18px; }
+    .menu { grid-template-columns: 1fr; }
+    .botones.tres { grid-template-columns: 1fr; }
+    .animal { font-size: 1.8em; }
+  }
+</style>
+<style>.up-link{display:inline-flex;align-items:center;min-height:44px;padding:2px 0;font:700 16px/1.2 system-ui,sans-serif;color:inherit;opacity:.75;text-decoration:none}.up-link:hover{opacity:1}</style>
+</head>
+<body>
+<main>
+  <a class="up-link" href="./">← Cono</a>
+  <div class="barra-top">
+    <button class="btn-suave" id="ayuda" title="Ver la traducción al español">🇪🇸 Help: off</button>
+  </div>
+
+  <!-- MENÚ -->
+  <section id="pantalla-menu">
+    <h1>🔬 Science Notebook</h1>
+    <p class="subtitulo">Unit 2 · Amazing Animals<span class="es">Tema 2 · Animales asombrosos</span></p>
+    <div class="menu" id="menu"></div>
+  </section>
+
+  <!-- OPCIONES DEL PUNTO -->
+  <section id="pantalla-inicio" class="oculto">
+    <div class="cabecera">
+      <button class="btn-suave" id="volver-menu">← Menu</button>
+      <h1 id="titulo-tema"></h1>
+      <span style="width:70px"></span>
+    </div>
+    <p class="subtitulo" id="desc-tema"></p>
+    <div class="tarjeta oculto" id="tarjeta-puntos">
+      <h2>1. Which parts of the unit? <span class="es">¿Qué puntos del tema?</span></h2>
+      <div class="opciones" id="opciones-puntos"></div>
+    </div>
+    <div class="tarjeta" id="tarjeta-pruebas">
+      <h2><span id="num-pruebas">1</span>. Which games? <span class="es">¿Qué juegos?</span></h2>
+      <div class="opciones" id="opciones-pruebas"></div>
+    </div>
+    <div class="tarjeta">
+      <h2><span id="num-cantidad">2</span>. How many questions? <span class="es">¿Cuántas preguntas?</span></h2>
+      <div class="opciones">
+        <label class="casilla"><input type="radio" name="cantidad" value="10" checked> 10</label>
+        <label class="casilla"><input type="radio" name="cantidad" value="15"> 15</label>
+        <label class="casilla"><input type="radio" name="cantidad" value="20"> 20</label>
+      </div>
+    </div>
+    <button class="btn-grande" id="empezar">Start! ▶</button>
+    <p class="aviso" id="aviso-inicio"></p>
+  </section>
+
+  <!-- JUEGO -->
+  <section id="pantalla-juego" class="oculto">
+    <div class="barra"><div id="progreso"></div></div>
+    <div class="marcador">
+      <span id="contador">Question 1 of 10</span>
+      <span id="aciertos">✔ 0</span>
+      <button class="btn-suave" id="salir" style="padding:4px 12px">✕ Exit</button>
+    </div>
+    <div class="tarjeta">
+      <p class="tipo" id="tipo"></p>
+      <p class="consigna" id="consigna"></p>
+      <div id="enunciado"></div>
+      <div id="respuestas"></div>
+      <button class="btn-grande" id="comprobar">Check ✔</button>
+      <div class="feedback" id="feedback"></div>
+      <button class="btn-grande" id="siguiente">Next ➜</button>
+    </div>
+  </section>
+
+  <!-- FINAL -->
+  <section id="pantalla-final" class="oculto">
+    <h1>Finished! 🎉</h1>
+    <div class="tarjeta">
+      <div class="estrellas" id="estrellas"></div>
+      <p class="nota-final" id="nota"></p>
+      <p class="mensaje" id="mensaje"></p>
+    </div>
+    <div class="tarjeta" id="tarjeta-fallos">
+      <h2>Let's review <span class="es">Para repasar</span></h2>
+      <ul class="fallos" id="lista-fallos"></ul>
+    </div>
+    <button class="btn-grande" id="otra-vez">Play again 🔄</button>
+    <div class="acciones">
+      <button class="btn-suave" id="cambiar">Change options</button>
+      <button class="btn-suave" id="al-menu">Back to menu</button>
+    </div>
+  </section>
+
+  <!-- GLOSARIO -->
+  <section id="pantalla-glosario" class="oculto">
+    <div class="cabecera">
+      <button class="btn-suave" id="glosario-volver">← Menu</button>
+      <h1>📖 Glossary</h1>
+      <span style="width:70px"></span>
+    </div>
+    <p class="subtitulo">Key words in English and Spanish</p>
+    <div id="glosario"></div>
+  </section>
+</main>
+
+<script>
+"use strict";
+// =====================================================================
+// CONTENIDO
+// Hechos y preguntas «Think!»: [pregunta, traducción, [[correcta, es], [mal, es], ...], explicación, explicación es]
+// La primera respuesta es siempre la correcta; el juego las baraja.
+// =====================================================================
+
+// ---------- 2.1 Obtaining energy ----------
+const DIETAS = {
+  herbivore: ["Herbivore", "Herbívoro", "Herbivores eat plants.", "Los herbívoros comen plantas."],
+  carnivore: ["Carnivore", "Carnívoro", "Carnivores eat meat.", "Los carnívoros comen carne."],
+  omnivore: ["Omnivore", "Omnívoro", "Omnivores eat plants and meat.", "Los omnívoros comen plantas y carne."]
+};
+// [emoji, inglés, español, categoría, explicación, explicación es]
+const ANIMALES_DIETA = [
+  ["🐑", "sheep", "la oveja", "herbivore", "Sheep eat grass.", "La oveja come hierba."],
+  ["🐿️", "squirrel", "la ardilla", "herbivore", "Squirrels eat nuts, seeds and fruit.", "La ardilla come frutos secos, semillas y fruta."],
+  ["🐄", "cow", "la vaca", "herbivore", "Cows eat grass. They are ruminants.", "La vaca come hierba. Es rumiante."],
+  ["🐐", "goat", "la cabra", "herbivore", "Goats eat grass and leaves. They are ruminants.", "La cabra come hierba y hojas. Es rumiante."],
+  ["🐴", "horse", "el caballo", "herbivore", "Horses eat grass and hay.", "El caballo come hierba y heno."],
+  ["🐇", "rabbit", "el conejo", "herbivore", "Rabbits eat grass and vegetables.", "El conejo come hierba y verduras."],
+  ["🦒", "giraffe", "la jirafa", "herbivore", "Giraffes eat leaves from tall trees.", "La jirafa come hojas de árboles altos."],
+  ["🐘", "elephant", "el elefante", "herbivore", "Elephants eat grass, leaves and fruit.", "El elefante come hierba, hojas y fruta."],
+  ["🦓", "zebra", "la cebra", "herbivore", "Zebras eat grass.", "La cebra come hierba."],
+  ["🦌", "deer", "el ciervo", "herbivore", "Deer eat grass and leaves.", "El ciervo come hierba y hojas."],
+  ["🦉", "owl", "el búho", "carnivore", "Owls hunt mice and other small animals.", "El búho caza ratones y otros animales pequeños."],
+  ["🕷️", "spider", "la araña", "carnivore", "Spiders catch and eat insects.", "La araña atrapa y come insectos."],
+  ["🦁", "lion", "el león", "carnivore", "Lions hunt other animals.", "El león caza otros animales."],
+  ["🐺", "wolf", "el lobo", "carnivore", "Wolves hunt other animals.", "El lobo caza otros animales."],
+  ["🦈", "shark", "el tiburón", "carnivore", "Sharks eat fish and other sea animals.", "El tiburón come peces y otros animales del mar."],
+  ["🦅", "eagle", "el águila", "carnivore", "Eagles hunt small animals and fish.", "El águila caza animales pequeños y peces."],
+  ["🐅", "tiger", "el tigre", "carnivore", "Tigers hunt other animals.", "El tigre caza otros animales."],
+  ["🐊", "crocodile", "el cocodrilo", "carnivore", "Crocodiles eat fish and other animals.", "El cocodrilo come peces y otros animales."],
+  ["🐸", "frog", "la rana", "carnivore", "Frogs eat insects and worms.", "La rana come insectos y gusanos."],
+  ["🦔", "hedgehog", "el erizo", "omnivore", "Hedgehogs eat insects, worms and some fruit.", "El erizo come insectos, gusanos y algo de fruta."],
+  ["🦆", "duck", "el pato", "omnivore", "Ducks eat plants, seeds, insects and small fish.", "El pato come plantas, semillas, insectos y peces pequeños."],
+  ["🐻", "bear", "el oso", "omnivore", "Bears eat fruit, honey, fish and meat.", "El oso come fruta, miel, peces y carne."],
+  ["🐖", "pig", "el cerdo", "omnivore", "Pigs eat almost everything: plants and meat.", "El cerdo come casi de todo: plantas y carne."],
+  ["🐔", "hen", "la gallina", "omnivore", "Hens eat seeds, and also insects and worms.", "La gallina come semillas y también insectos y gusanos."],
+  ["🧒", "people", "las personas", "omnivore", "We eat plants and meat: we are omnivores.", "Comemos plantas y carne: somos omnívoros."]
+];
+
+const DIENTES = [
+  ["Which teeth tear meat?", "¿Qué dientes rasgan la carne?",
+    [["canines", "los caninos (colmillos)"], ["incisors", "los incisivos"], ["molars", "las muelas"]],
+    "Canines are sharp and tear meat.", "Los caninos son afilados y rasgan la carne."],
+  ["What do incisors do?", "¿Qué hacen los incisivos?",
+    [["They cut", "Cortan"], ["They grind", "Muelen"], ["They tear", "Rasgan"]],
+    "Incisors are at the front. They cut food.", "Los incisivos están delante. Cortan la comida."],
+  ["What do molars and premolars do?", "¿Qué hacen las muelas y los premolares?",
+    [["They grind", "Muelen"], ["They cut", "Cortan"], ["They tear", "Rasgan"]],
+    "Molars and premolars grind food into small bits.", "Las muelas y los premolares muelen la comida en trocitos."],
+  ["Herbivores eat ___.", "Los herbívoros comen ___.",
+    [["plants", "plantas"], ["meat", "carne"], ["plants and meat", "plantas y carne"]],
+    "Herbivores eat plants.", "Los herbívoros comen plantas."],
+  ["Carnivores eat ___.", "Los carnívoros comen ___.",
+    [["meat", "carne"], ["plants", "plantas"], ["plants and meat", "plantas y carne"]],
+    "Carnivores only eat meat.", "Los carnívoros solo comen carne."],
+  ["Omnivores eat ___.", "Los omnívoros comen ___.",
+    [["plants and meat", "plantas y carne"], ["only plants", "solo plantas"], ["only meat", "solo carne"]],
+    "Omnivores eat plants and meat.", "Los omnívoros comen plantas y carne."],
+  ["Carnivores use their ___ to tear meat.", "Los carnívoros usan sus ___ para rasgar la carne.",
+    [["canines", "caninos"], ["molars", "muelas"], ["wings", "alas"]],
+    "Carnivores tear meat into smaller pieces with their canines.", "Los carnívoros rasgan la carne en trozos con los caninos."],
+  ["Herbivores use their ___ to cut bits from plants.", "Los herbívoros usan sus ___ para cortar trocitos de las plantas.",
+    [["incisors", "incisivos"], ["canines", "caninos"], ["tails", "colas"]],
+    "Herbivores cut plants with their incisors and grind them with their molars.", "Los herbívoros cortan las plantas con los incisivos y las muelen con las muelas."],
+  ["Omnivores have sharp incisors and canines and ___ molars.", "Los omnívoros tienen incisivos y caninos afilados y muelas ___.",
+    [["flat", "planas"], ["sharp", "afiladas"], ["tiny", "diminutas"]],
+    "Flat molars and premolars grind food down.", "Las muelas y premolares planos muelen la comida."],
+  ["Which animal is a ruminant?", "¿Qué animal es rumiante?",
+    [["🐄 cow", "la vaca"], ["🦁 lion", "el león"], ["🦉 owl", "el búho"]],
+    "Cows, sheep and goats are ruminants: they chew their food twice.", "Las vacas, las ovejas y las cabras son rumiantes: mastican la comida dos veces."],
+  ["Which animal is a ruminant?", "¿Qué animal es rumiante?",
+    [["🐐 goat", "la cabra"], ["🐖 pig", "el cerdo"], ["🕷️ spider", "la araña"]],
+    "Goats are ruminants: they chew their food twice.", "La cabra es rumiante: mastica la comida dos veces."],
+  ["Which animal is a ruminant?", "¿Qué animal es rumiante?",
+    [["🐑 sheep", "la oveja"], ["🐺 wolf", "el lobo"], ["🦆 duck", "el pato"]],
+    "Sheep are ruminants: they chew their food twice.", "La oveja es rumiante: mastica la comida dos veces."],
+  ["What does «grind» mean?", "¿Qué significa «grind»?",
+    [["moler", "moler"], ["rasgar", "rasgar"], ["cortar", "cortar"]],
+    "Grind = moler. Molars grind food.", "Grind = moler. Las muelas muelen la comida."],
+  ["What does «tear» mean?", "¿Qué significa «tear»?",
+    [["rasgar, romper", "rasgar, romper"], ["moler", "moler"], ["masticar", "masticar"]],
+    "Tear = rasgar. Canines tear meat.", "Tear = rasgar. Los caninos rasgan la carne."],
+  ["What does «sharp» mean?", "¿Qué significa «sharp»?",
+    [["afilado", "afilado"], ["plano", "plano"], ["blando", "blando"]],
+    "Sharp = afilado, like canines.", "Sharp = afilado, como los caninos."],
+  ["What does «flat» mean?", "¿Qué significa «flat»?",
+    [["plano", "plano"], ["afilado", "afilado"], ["largo", "largo"]],
+    "Flat = plano, like molars.", "Flat = plano, como las muelas."],
+  ["Birds have no teeth. What do they use to eat?", "Las aves no tienen dientes. ¿Qué usan para comer?",
+    [["their beak", "el pico"], ["their wings", "las alas"], ["their tail", "la cola"]],
+    "Birds have different beaks to eat the right food.", "Las aves tienen picos distintos para comer su comida."]
+];
+
+const THINK_ENERGIA = [
+  ["A tiger has big, sharp canines. What does it eat?", "El tigre tiene caninos grandes y afilados. ¿Qué come?",
+    [["meat", "carne"], ["grass", "hierba"], ["fruit", "fruta"]],
+    "Sharp canines tear meat, so the tiger is a carnivore.", "Los caninos afilados rasgan la carne: el tigre es carnívoro."],
+  ["An animal has flat molars and no big canines. What does it eat?", "Un animal tiene muelas planas y no tiene caninos grandes. ¿Qué come?",
+    [["plants", "plantas"], ["meat", "carne"], ["fish", "peces"]],
+    "Flat molars grind plants. It is a herbivore.", "Las muelas planas muelen plantas. Es herbívoro."],
+  ["Why does a cow have flat molars?", "¿Por qué la vaca tiene muelas planas?",
+    [["To grind grass", "Para moler la hierba"], ["To tear meat", "Para rasgar la carne"], ["To catch fish", "Para pescar"]],
+    "Grass is tough, so cows grind it with their flat molars.", "La hierba es dura y la vaca la muele con sus muelas planas."],
+  ["Why don't sheep need big canines?", "¿Por qué las ovejas no necesitan caninos grandes?",
+    [["Because they don't eat meat", "Porque no comen carne"], ["Because they eat fish", "Porque comen peces"], ["Because they can fly", "Porque vuelan"]],
+    "Canines tear meat, and sheep are herbivores.", "Los caninos rasgan la carne y la oveja es herbívora."],
+  ["Why do people have incisors, canines and molars?", "¿Por qué las personas tenemos incisivos, caninos y muelas?",
+    [["Because we eat plants and meat", "Porque comemos plantas y carne"], ["Because we only eat meat", "Porque solo comemos carne"], ["Because we only eat grass", "Porque solo comemos hierba"]],
+    "We are omnivores, so we need teeth to cut, tear and grind.", "Somos omnívoros: necesitamos dientes para cortar, rasgar y moler."],
+  ["Cows are ruminants. What does that mean?", "Las vacas son rumiantes. ¿Qué significa?",
+    [["They chew their food twice", "Mastican la comida dos veces"], ["They eat meat", "Comen carne"], ["They have no teeth", "No tienen dientes"]],
+    "Ruminants swallow grass, bring it back to the mouth and chew it again.", "Los rumiantes tragan la hierba, la devuelven a la boca y la vuelven a masticar."],
+  ["Why does an eagle have a hooked beak?", "¿Por qué el águila tiene el pico curvo, como un gancho?",
+    [["To tear meat", "Para desgarrar la carne"], ["To drink nectar", "Para beber néctar"], ["To crack seeds", "Para abrir semillas"]],
+    "Eagles are carnivores: their hooked beak tears meat.", "El águila es carnívora: su pico curvo desgarra la carne."],
+  ["Why does a hummingbird have a long, thin beak?", "¿Por qué el colibrí tiene el pico largo y fino?",
+    [["To drink nectar from flowers", "Para beber el néctar de las flores"], ["To tear meat", "Para desgarrar la carne"], ["To dig holes", "Para cavar agujeros"]],
+    "Its long, thin beak reaches deep inside flowers.", "Su pico largo y fino llega al fondo de las flores."],
+  ["Why does a heron have a long, pointed beak?", "¿Por qué la garza tiene el pico largo y puntiagudo?",
+    [["To catch fish in the water", "Para pescar peces en el agua"], ["To crack nuts", "Para partir frutos secos"], ["To drink nectar", "Para beber néctar"]],
+    "Herons stand still in the water and catch fish with their beak.", "La garza se queda quieta en el agua y pesca con el pico."],
+  ["Why does a goldfinch have a short, strong beak?", "¿Por qué el jilguero tiene el pico corto y fuerte?",
+    [["To open seeds", "Para abrir semillas"], ["To catch fish", "Para pescar"], ["To tear meat", "Para desgarrar la carne"]],
+    "Goldfinches eat seeds, and a short, strong beak opens them.", "El jilguero come semillas y su pico corto y fuerte las abre."],
+  ["Why does a parrot have a big, strong, curved beak?", "¿Por qué el loro tiene el pico grande, fuerte y curvo?",
+    [["To crack nuts and seeds", "Para partir frutos secos y semillas"], ["To catch fish", "Para pescar"], ["To drink nectar", "Para beber néctar"]],
+    "A strong beak can crack hard nuts.", "Un pico fuerte puede partir frutos secos duros."]
+];
+
+// ---------- 2.2 Relationship with the environment ----------
+const MEDIOS = {
+  T: ["Terrestrial", "Terrestre"],
+  A: ["Aquatic", "Acuático"],
+  F: ["Flying", "Volador"]
+};
+const ANIMALES_MEDIO = [
+  ["🐆", "cheetah", "el guepardo", "T", "Cheetahs live on land and run with their legs.", "El guepardo vive en la tierra y corre con sus patas."],
+  ["🐴", "horse", "el caballo", "T", "Horses live on land.", "El caballo vive en la tierra."],
+  ["🐘", "elephant", "el elefante", "T", "Elephants live on land.", "El elefante vive en la tierra."],
+  ["🐌", "snail", "el caracol", "T", "Snails live on land. They move without legs.", "El caracol vive en la tierra. Se mueve sin patas."],
+  ["🐍", "snake", "la serpiente", "T", "Most snakes live on land. They move without legs.", "La mayoría de las serpientes viven en la tierra. Se mueven sin patas."],
+  ["🐇", "rabbit", "el conejo", "T", "Rabbits live on land.", "El conejo vive en la tierra."],
+  ["🦁", "lion", "el león", "T", "Lions live on land.", "El león vive en la tierra."],
+  ["🐟", "sailfish", "el pez vela", "A", "Sailfish live in the sea and swim with their tail and fins.", "El pez vela vive en el mar y nada con la cola y las aletas."],
+  ["🐬", "dolphin", "el delfín", "A", "Dolphins live in the sea.", "El delfín vive en el mar."],
+  ["🐙", "octopus", "el pulpo", "A", "Octopuses live in the sea.", "El pulpo vive en el mar."],
+  ["🦈", "shark", "el tiburón", "A", "Sharks live in the sea.", "El tiburón vive en el mar."],
+  ["🐳", "whale", "la ballena", "A", "Whales live in the ocean.", "La ballena vive en el océano."],
+  ["🐠", "clownfish", "el pez payaso", "A", "Clownfish live in the sea.", "El pez payaso vive en el mar."],
+  ["🦅", "peregrine falcon", "el halcón peregrino", "F", "Falcons fly with their wings.", "El halcón vuela con sus alas."],
+  ["🦇", "bat", "el murciélago", "F", "Bats are mammals that fly.", "El murciélago es un mamífero que vuela."],
+  ["🐝", "bee", "la abeja", "F", "Bees are flying insects.", "La abeja es un insecto volador."],
+  ["🦋", "butterfly", "la mariposa", "F", "Butterflies are flying insects.", "La mariposa es un insecto volador."],
+  ["🐦", "swallow", "la golondrina", "F", "Swallows are birds that fly a lot.", "La golondrina es un ave que vuela mucho."],
+  ["🦉", "owl", "el búho", "F", "Owls are birds that fly.", "El búho es un ave que vuela."],
+  // Dudosos: varias respuestas correctas
+  ["🦆", "duck", "el pato", ["T", "A", "F"], "Ducks walk on land, swim in water and fly!", "El pato anda por la tierra, nada en el agua ¡y vuela!"],
+  ["🦢", "swan", "el cisne", ["T", "A", "F"], "Swans walk on land, swim in lakes and fly.", "El cisne anda por la tierra, nada en los lagos y vuela."],
+  ["🐧", "penguin", "el pingüino", ["T", "A"], "Penguins walk on land and swim in the sea, but they can't fly.", "El pingüino anda por la tierra y nada en el mar, pero no puede volar."],
+  ["🐸", "frog", "la rana", ["T", "A"], "Frogs live on land and in water.", "La rana vive en la tierra y en el agua."],
+  ["🐊", "crocodile", "el cocodrilo", ["T", "A"], "Crocodiles swim in rivers and rest on land.", "El cocodrilo nada en los ríos y descansa en la tierra."],
+  ["🦭", "seal", "la foca", ["T", "A"], "Seals swim in the sea and rest on land.", "La foca nada en el mar y descansa en la tierra."]
+];
+
+const MOVIMIENTOS = {
+  legs: ["legs", "patas"],
+  fins: ["tail and fins", "cola y aletas"],
+  wings: ["wings", "alas"]
+};
+const ANIMALES_MOVER = [
+  ["🐆", "cheetah", "el guepardo", "legs", "Cheetahs run very fast with their legs.", "El guepardo corre muy rápido con sus patas."],
+  ["🐴", "horse", "el caballo", "legs", "Horses walk and run with their legs.", "El caballo anda y corre con sus patas."],
+  ["🐕", "dog", "el perro", "legs", "Dogs walk and run with their legs.", "El perro anda y corre con sus patas."],
+  ["🐘", "elephant", "el elefante", "legs", "Elephants walk with their four strong legs.", "El elefante anda con sus cuatro patas fuertes."],
+  ["🐇", "rabbit", "el conejo", "legs", "Rabbits jump with their strong back legs.", "El conejo salta con sus fuertes patas traseras."],
+  ["🐸", "frog", "la rana", "legs", "Frogs jump and swim with their strong legs.", "La rana salta y nada con sus fuertes patas."],
+  ["🐟", "sailfish", "el pez vela", "fins", "Sailfish swim with their tail and fins.", "El pez vela nada con la cola y las aletas."],
+  ["🐬", "dolphin", "el delfín", "fins", "Dolphins swim with their tail and fins.", "El delfín nada con la cola y las aletas."],
+  ["🦈", "shark", "el tiburón", "fins", "Sharks swim with their tail and fins.", "El tiburón nada con la cola y las aletas."],
+  ["🐠", "clownfish", "el pez payaso", "fins", "Clownfish swim with their tail and fins.", "El pez payaso nada con la cola y las aletas."],
+  ["🦅", "peregrine falcon", "el halcón peregrino", "wings", "Falcons fly with their wings.", "El halcón vuela con sus alas."],
+  ["🦇", "bat", "el murciélago", "wings", "Bats fly with their wings.", "El murciélago vuela con sus alas."],
+  ["🐝", "bee", "la abeja", "wings", "Bees fly with their wings.", "La abeja vuela con sus alas."],
+  ["🦋", "butterfly", "la mariposa", "wings", "Butterflies fly with their wings.", "La mariposa vuela con sus alas."],
+  ["🦆", "duck", "el pato", ["legs", "wings"], "Ducks walk and swim with their webbed feet and fly with their wings.", "El pato anda y nada con sus patas palmeadas y vuela con sus alas."],
+  ["🦢", "swan", "el cisne", ["legs", "wings"], "Swans walk and swim with their webbed feet and fly with their wings.", "El cisne anda y nada con sus patas palmeadas y vuela con sus alas."],
+  ["🐧", "penguin", "el pingüino", ["legs", "wings"], "Penguins walk with their legs and swim with their wings!", "El pingüino anda con sus patas ¡y nada con sus alas!"]
+];
+
+const PALABRAS_MEDIO = [
+  ["Animals adapt to their environment to ___.", "Los animales se adaptan a su medio para ___.",
+    [["survive", "sobrevivir"], ["sleep", "dormir"], ["play", "jugar"]],
+    "Animals adapt to their environment to survive.", "Los animales se adaptan a su medio para sobrevivir."],
+  ["Animals ___ to their environment to survive.", "Los animales se ___ a su medio para sobrevivir.",
+    [["adapt", "adaptan"], ["fly", "vuelan"], ["eat", "comen"]],
+    "Adapt = adaptarse.", "Adapt = adaptarse."],
+  ["The place where an animal lives is its ___.", "El lugar donde vive un animal es su ___.",
+    [["habitat", "hábitat"], ["food", "comida"], ["family", "familia"]],
+    "The habitat gives animals food, water and shelter.", "El hábitat da a los animales comida, agua y refugio."],
+  ["Terrestrial animals live on ___.", "Los animales terrestres viven en la ___.",
+    [["land", "tierra"], ["water", "agua"], ["the air", "el aire"]],
+    "Terrestrial animals live on land.", "Los animales terrestres viven en la tierra."],
+  ["Aquatic animals live in oceans, seas and ___.", "Los animales acuáticos viven en océanos, mares y ___.",
+    [["rivers", "ríos"], ["deserts", "desiertos"], ["mountains", "montañas"]],
+    "Aquatic animals live in different types of water.", "Los animales acuáticos viven en distintos tipos de agua."],
+  ["Aquatic animals swim with tails and ___.", "Los animales acuáticos nadan con la cola y las ___.",
+    [["fins", "aletas"], ["legs", "patas"], ["wings", "alas"]],
+    "Fish move with their tails and fins.", "Los peces se mueven con la cola y las aletas."],
+  ["Flying animals have ___.", "Los animales voladores tienen ___.",
+    [["wings", "alas"], ["fins", "aletas"], ["shells", "conchas"]],
+    "Birds, bats and flying insects have wings.", "Las aves, los murciélagos y los insectos voladores tienen alas."],
+  ["Bats are ___ that can fly.", "Los murciélagos son ___ que pueden volar.",
+    [["mammals", "mamíferos"], ["birds", "aves"], ["insects", "insectos"]],
+    "Bats are mammals, like dogs and people.", "Los murciélagos son mamíferos, como los perros y las personas."],
+  ["Most terrestrial animals use their ___ to move.", "La mayoría de los animales terrestres usan las ___ para moverse.",
+    [["legs", "patas"], ["fins", "aletas"], ["wings", "alas"]],
+    "Most terrestrial animals use legs, but some move in other ways.", "Casi todos usan patas, pero algunos se mueven de otras formas."],
+  ["Snakes and snails live on land, but they don't use ___ to move.", "Las serpientes y los caracoles viven en la tierra, pero no usan ___ para moverse.",
+    [["legs", "patas"], ["their body", "su cuerpo"], ["the ground", "el suelo"]],
+    "Snakes and snails have no legs.", "Las serpientes y los caracoles no tienen patas."],
+  ["Cheetahs run very fast to ___.", "El guepardo corre muy rápido para ___.",
+    [["hunt", "cazar"], ["sleep", "dormir"], ["swim", "nadar"]],
+    "To hunt = cazar.", "To hunt = cazar."],
+  ["Animals that hunt other animals are called ___.", "Los animales que cazan a otros animales se llaman ___.",
+    [["predators", "depredadores"], ["herbivores", "herbívoros"], ["babies", "crías"]],
+    "Animals use their legs to hunt and to protect themselves from predators.", "Los animales usan las patas para cazar y para protegerse de los depredadores."],
+  ["What does «environment» mean?", "¿Qué significa «environment»?",
+    [["el medio, donde viven", "el medio, donde viven"], ["la comida", "la comida"], ["la familia", "la familia"]],
+    "Environment = el medio, donde viven.", "Environment = el medio, donde viven."],
+  ["What does «to hunt» mean?", "¿Qué significa «to hunt»?",
+    [["cazar", "cazar"], ["nadar", "nadar"], ["esconderse", "esconderse"]],
+    "To hunt = cazar.", "To hunt = cazar."]
+];
+
+const THINK_MEDIO = [
+  ["What are the webbed feet of a frog for?", "¿Para qué sirve la membrana de las patas de la rana?",
+    [["To swim better", "Para nadar mejor"], ["To fly", "Para volar"], ["To keep warm", "Para no pasar frío"]],
+    "The skin between the toes pushes the water, like a flipper.", "La piel entre los dedos empuja el agua, como una aleta de buceo."],
+  ["Ducks have webbed feet and wings. What can they do?", "El pato tiene patas palmeadas y alas. ¿Qué puede hacer?",
+    [["Walk, swim and fly", "Andar, nadar y volar"], ["Only fly", "Solo volar"], ["Only swim", "Solo nadar"]],
+    "Ducks are adapted to land, water and air.", "El pato está adaptado a la tierra, al agua y al aire."],
+  ["A penguin has wings but it can't fly. What does it use its wings for?", "El pingüino tiene alas, pero no vuela. ¿Para qué las usa?",
+    [["To swim", "Para nadar"], ["To dig", "Para cavar"], ["To eat", "Para comer"]],
+    "Penguins use their wings like flippers to swim fast.", "El pingüino usa las alas como aletas para nadar rápido."],
+  ["Why does a polar bear have thick, white fur?", "¿Por qué el oso polar tiene el pelo espeso y blanco?",
+    [["To keep warm and hide in the snow", "Para no pasar frío y esconderse en la nieve"], ["To swim faster", "Para nadar más rápido"], ["To look pretty", "Para estar guapo"]],
+    "Thick fur keeps it warm, and white fur is hard to see in the snow.", "El pelo espeso le da calor y el blanco no se ve en la nieve."],
+  ["Why does a snow leopard have big, furry paws?", "¿Por qué el leopardo de las nieves tiene las patas grandes y peludas?",
+    [["To walk on snow and keep warm", "Para andar por la nieve sin pasar frío"], ["To swim", "Para nadar"], ["To dig holes in the sand", "Para cavar en la arena"]],
+    "Big paws don't sink in the snow, and fur keeps them warm.", "Las patas grandes no se hunden en la nieve y el pelo les da calor."],
+  ["Why does a camel have a hump?", "¿Por qué el camello tiene joroba?",
+    [["It stores fat, so it can go a long time without food", "Guarda grasa y así aguanta mucho tiempo sin comer"], ["To carry its babies", "Para llevar a sus crías"], ["To swim", "Para nadar"]],
+    "In the desert there is little food, and the hump is an energy store.", "En el desierto hay poca comida y la joroba es una reserva de energía."],
+  ["Why are a crocodile's eyes and nose on top of its head?", "¿Por qué el cocodrilo tiene los ojos y la nariz en lo alto de la cabeza?",
+    [["To see and breathe while it hides in the water", "Para ver y respirar mientras se esconde en el agua"], ["To see the stars", "Para ver las estrellas"], ["To fly", "Para volar"]],
+    "Crocodiles hide in the water to hunt, with only their eyes and nose out.", "El cocodrilo se esconde en el agua para cazar, con solo los ojos y la nariz fuera."],
+  ["Why does an owl have big eyes?", "¿Por qué el búho tiene los ojos grandes?",
+    [["To see at night", "Para ver de noche"], ["To swim", "Para nadar"], ["To eat plants", "Para comer plantas"]],
+    "Owls hunt at night, and big eyes help them see in the dark.", "El búho caza de noche y los ojos grandes le ayudan a ver en la oscuridad."],
+  ["Some owls are brown like tree bark. Why?", "Algunos búhos son marrones como la corteza de los árboles. ¿Por qué?",
+    [["To hide from predators and prey", "Para esconderse de depredadores y presas"], ["Because they are dirty", "Porque están sucios"], ["To keep cool", "Para no pasar calor"]],
+    "Their colour helps them hide in the trees.", "Su color les ayuda a esconderse en los árboles."],
+  ["Why does a cheetah have long, strong legs?", "¿Por qué el guepardo tiene las patas largas y fuertes?",
+    [["To run very fast and hunt", "Para correr muy rápido y cazar"], ["To climb mountains", "Para escalar montañas"], ["To swim", "Para nadar"]],
+    "The cheetah is the fastest land animal.", "El guepardo es el animal terrestre más rápido."],
+  ["What do fish use their fins for?", "¿Para qué usan los peces las aletas?",
+    [["To swim and turn in the water", "Para nadar y girar en el agua"], ["To walk on land", "Para andar por la tierra"], ["To eat", "Para comer"]],
+    "Fins and tails move fish through the water.", "Las aletas y la cola mueven a los peces por el agua."]
+];
+
+// ---------- 2.3 Reproduction ----------
+const NACIMIENTOS = {
+  viv: ["Viviparous", "Vivíparo", "Born alive from the mother's womb.", "Nace vivo del vientre de la madre."],
+  ovi: ["Oviparous", "Ovíparo", "Born from an egg.", "Nace de un huevo."],
+  ovovi: ["Ovoviviparous", "Ovovivíparo", "The eggs grow inside and the babies are born alive.", "Los huevos crecen dentro y las crías nacen vivas."]
+};
+const ANIMALES_NACER = [
+  ["🐄", "cow", "la vaca", "viv", "The calf grows inside its mother.", "El ternero crece dentro de su madre."],
+  ["🦁", "lion", "el león", "viv", "Lion cubs grow inside their mother.", "Los cachorros de león crecen dentro de su madre."],
+  ["🦌", "deer", "el ciervo", "viv", "Deer are mammals: the baby grows inside its mother.", "El ciervo es un mamífero: la cría crece dentro de su madre."],
+  ["🐕", "dog", "el perro", "viv", "Puppies grow inside their mother.", "Los cachorros crecen dentro de su madre."],
+  ["🐴", "horse", "el caballo", "viv", "The foal grows inside its mother.", "El potro crece dentro de su madre."],
+  ["🐬", "dolphin", "el delfín", "viv", "Dolphins live in the sea, but they are mammals: the baby grows inside its mother.", "El delfín vive en el mar, pero es un mamífero: la cría crece dentro de su madre."],
+  ["🐳", "whale", "la ballena", "viv", "Whales are mammals: the baby grows inside its mother.", "La ballena es un mamífero: la cría crece dentro de su madre."],
+  ["🦇", "bat", "el murciélago", "viv", "Bats fly, but they are mammals, not birds.", "El murciélago vuela, pero es un mamífero, no un ave."],
+  ["🧒", "people", "las personas", "viv", "Babies grow inside their mother's womb.", "Los bebés crecen en el vientre de su madre."],
+  ["🕷️", "spider", "la araña", "ovi", "Spiders lay eggs.", "La araña pone huevos."],
+  ["🐸", "toad", "el sapo", "ovi", "Toads lay eggs in the water.", "El sapo pone huevos en el agua."],
+  ["🐦", "bird", "el pájaro", "ovi", "Birds lay eggs in a nest.", "Los pájaros ponen huevos en un nido."],
+  ["🐔", "hen", "la gallina", "ovi", "Hens lay eggs, and chicks come out.", "La gallina pone huevos y de ellos salen pollitos."],
+  ["🐠", "clownfish", "el pez payaso", "ovi", "Clownfish lay eggs.", "El pez payaso pone huevos."],
+  ["🐢", "turtle", "la tortuga", "ovi", "Turtles lay eggs in the sand.", "La tortuga pone huevos en la arena."],
+  ["🐊", "crocodile", "el cocodrilo", "ovi", "Crocodiles are reptiles: they lay eggs.", "El cocodrilo es un reptil: pone huevos."],
+  ["🦋", "butterfly", "la mariposa", "ovi", "Butterflies lay eggs on leaves.", "La mariposa pone huevos en las hojas."],
+  ["🐧", "penguin", "el pingüino", "ovi", "Penguins can't fly, but they are birds: they lay eggs.", "El pingüino no vuela, pero es un ave: pone huevos."],
+  ["🦆", "duck", "el pato", "ovi", "Ducks are birds: they lay eggs.", "El pato es un ave: pone huevos."],
+  ["🌊", "manta ray", "la manta raya", "ovovi", "The eggs grow inside the mother and the babies are born alive.", "Los huevos crecen dentro de la madre y las crías nacen vivas."],
+  ["🌊", "seahorse", "el caballito de mar", "ovovi", "The eggs grow inside a parent (in seahorses, in the dad's pouch!) and the babies come out alive.", "Los huevos crecen dentro (¡en el caballito de mar, en la bolsa del papá!) y las crías salen vivas."]
+];
+
+const PALABRAS_REPRO = [
+  ["Animals reproduce so the species can avoid ___.", "Los animales se reproducen para que la especie evite la ___.",
+    [["extinction", "extinción"], ["food", "comida"], ["water", "agua"]],
+    "Reproduction allows the species to avoid extinction.", "La reproducción permite que la especie no se extinga."],
+  ["Viviparous babies grow inside the mother's ___.", "Las crías de los vivíparos crecen en el ___ de la madre.",
+    [["womb", "vientre (útero)"], ["egg", "huevo"], ["nest", "nido"]],
+    "Viviparous animals are born from the mother's womb.", "Los vivíparos nacen del vientre de la madre."],
+  ["Oviparous animals reproduce through ___.", "Los animales ovíparos se reproducen mediante ___.",
+    [["eggs", "huevos"], ["milk", "leche"], ["seeds", "semillas"]],
+    "Oviparous animals lay eggs.", "Los ovíparos ponen huevos."],
+  ["Ovoviviparous animals have eggs that grow ___ the mother.", "Los ovovivíparos tienen huevos que crecen ___ de la madre.",
+    [["inside", "dentro"], ["outside", "fuera"], ["on top of", "encima"]],
+    "The eggs grow inside the mother and the babies are born alive.", "Los huevos crecen dentro de la madre y las crías nacen vivas."],
+  ["Most mammals are ___.", "La mayoría de los mamíferos son ___.",
+    [["viviparous", "vivíparos"], ["oviparous", "ovíparos"], ["ovoviviparous", "ovovivíparos"]],
+    "Most mammals are born from the mother's womb.", "La mayoría de los mamíferos nacen del vientre de la madre."],
+  ["Most insects and reptiles are ___.", "La mayoría de los insectos y los reptiles son ___.",
+    [["oviparous", "ovíparos"], ["viviparous", "vivíparos"], ["ovoviviparous", "ovovivíparos"]],
+    "Most insects and reptiles lay eggs.", "La mayoría de los insectos y los reptiles ponen huevos."],
+  ["Birds, amphibians and many insects and fish lay ___.", "Las aves, los anfibios y muchos insectos y peces ponen ___.",
+    [["eggs", "huevos"], ["babies", "crías"], ["nests", "nidos"]],
+    "They are oviparous animals.", "Son animales ovíparos."],
+  ["What does «extinction» mean?", "¿Qué significa «extinction»?",
+    [["A species disappears forever", "Una especie desaparece para siempre"], ["Animals sleep in winter", "Los animales duermen en invierno"], ["Animals change colour", "Los animales cambian de color"]],
+    "Extinction = extinción: there are no animals of that species left.", "Extinción: ya no queda ningún animal de esa especie."],
+  ["Which animal is ovoviviparous?", "¿Qué animal es ovovivíparo?",
+    [["manta ray", "la manta raya"], ["hen", "la gallina"], ["cow", "la vaca"]],
+    "Manta rays are ovoviviparous: the eggs grow inside the mother.", "La manta raya es ovovivípara: los huevos crecen dentro de la madre."]
+];
+
+const THINK_REPRO = [
+  ["What would happen if animals stopped reproducing?", "¿Qué pasaría si los animales dejaran de reproducirse?",
+    [["The species would become extinct", "La especie se extinguiría"], ["They would live forever", "Vivirían para siempre"], ["Nothing", "Nada"]],
+    "Animals grow old and die. Without babies, the species disappears.", "Los animales envejecen y mueren. Sin crías, la especie desaparece."],
+  ["Why does a hen sit on her eggs?", "¿Por qué la gallina se sienta encima de sus huevos?",
+    [["To keep them warm so the chicks can grow", "Para darles calor y que crezcan los pollitos"], ["Because she is tired", "Porque está cansada"], ["To break them", "Para romperlos"]],
+    "The chicks need warmth to grow inside the eggs.", "Los pollitos necesitan calor para crecer dentro del huevo."],
+  ["Some fish lay hundreds of eggs. Why so many?", "Algunos peces ponen cientos de huevos. ¿Por qué tantos?",
+    [["Many are eaten, so only some survive", "Muchos se los comen y solo sobreviven algunos"], ["Because the eggs are very big", "Porque los huevos son muy grandes"], ["Because fish don't like eggs", "Porque a los peces no les gustan los huevos"]],
+    "Lots of eggs means that some babies will survive and grow.", "Si hay muchos huevos, algunas crías sobrevivirán y crecerán."],
+  ["A dolphin lives in the sea, but its baby grows inside the mother. What is it?", "El delfín vive en el mar, pero su cría crece dentro de la madre. ¿Qué es?",
+    [["Viviparous", "Vivíparo"], ["Oviparous", "Ovíparo"], ["A fish", "Un pez"]],
+    "Dolphins are mammals, not fish.", "El delfín es un mamífero, no un pez."],
+  ["A bat can fly like a bird. Does it lay eggs?", "El murciélago vuela como un pájaro. ¿Pone huevos?",
+    [["No, it is a mammal: viviparous", "No, es un mamífero: vivíparo"], ["Yes, like all flying animals", "Sí, como todos los animales voladores"], ["Yes, in a nest", "Sí, en un nido"]],
+    "Flying doesn't make it a bird. Bats are mammals.", "Volar no lo convierte en ave. El murciélago es un mamífero."],
+  ["A penguin can't fly. How is it born?", "El pingüino no vuela. ¿Cómo nace?",
+    [["From an egg: it is a bird", "De un huevo: es un ave"], ["From its mother's womb", "Del vientre de su madre"], ["From a seed", "De una semilla"]],
+    "All birds lay eggs, even the ones that can't fly.", "Todas las aves ponen huevos, también las que no vuelan."],
+  ["Why do birds build nests?", "¿Por qué las aves construyen nidos?",
+    [["To protect their eggs and chicks", "Para proteger sus huevos y sus crías"], ["To hide food", "Para esconder comida"], ["To play", "Para jugar"]],
+    "A nest keeps the eggs safe and warm.", "El nido mantiene los huevos seguros y calientes."],
+  ["Why do baby mammals drink milk from their mother?", "¿Por qué las crías de los mamíferos toman leche de su madre?",
+    [["It is their food to grow", "Es su alimento para crecer"], ["Because they are thirsty for water", "Porque tienen sed de agua"], ["To keep cool", "Para refrescarse"]],
+    "Mother's milk has everything the baby needs to grow.", "La leche de la madre tiene todo lo que la cría necesita para crecer."]
+];
+
+// ---------- 2.4 Life cycles ----------
+const CICLOS = [
+  { id: "butterfly", en: "a butterfly", es: "la mariposa", etapas: [
+    ["🥚 eggs", "huevos"], ["🐛 caterpillar", "oruga"], ["pupa (chrysalis)", "pupa (crisálida)"], ["🦋 butterfly", "mariposa"]] },
+  { id: "frog", en: "a frog", es: "la rana", etapas: [
+    ["🫧 eggs", "huevos"], ["tadpole", "renacuajo"], ["🐸 frog", "rana"]] },
+  { id: "chicken", en: "a chicken", es: "la gallina", etapas: [
+    ["🥚 egg", "huevo"], ["🐤 chick", "pollito"], ["🐔 hen", "gallina"]] },
+  { id: "silkworm", en: "a silkworm", es: "el gusano de seda", etapas: [
+    ["🥚 eggs", "huevos"], ["🐛 silkworm", "gusano de seda"], ["cocoon", "capullo"], ["moth", "polilla (mariposa de la seda)"]] }
+];
+
+const PALABRAS_VIDA = [
+  ["The life cycle is the different ___ that living things go through.", "El ciclo de vida son los distintos ___ por los que pasan los seres vivos.",
+    [["stages", "estados (etapas)"], ["colours", "colores"], ["houses", "casas"]],
+    "Every living thing goes through stages: it is born, grows, reproduces and dies.", "Todos los seres vivos pasan por etapas: nacen, crecen, se reproducen y mueren."],
+  ["A cycle is something that happens again and ___.", "Un ciclo es algo que pasa una y ___ vez.",
+    [["again", "otra"], ["never", "nunca"], ["stops", "se para"]],
+    "In a cycle, the stages always come in the same order.", "En un ciclo, las etapas siempre van en el mismo orden."],
+  ["All living things have a life ___.", "Todos los seres vivos tienen un ___ de vida.",
+    [["cycle", "ciclo"], ["wing", "ala"], ["egg", "huevo"]],
+    "Plants and animals have a life cycle.", "Las plantas y los animales tienen un ciclo de vida."],
+  ["A baby frog is called a ___.", "La cría de la rana se llama ___.",
+    [["tadpole", "renacuajo"], ["chick", "pollito"], ["caterpillar", "oruga"]],
+    "Tadpoles live in water and have a tail.", "Los renacuajos viven en el agua y tienen cola."],
+  ["A young chicken is called a ___.", "La cría de la gallina se llama ___.",
+    [["chick", "pollito"], ["tadpole", "renacuajo"], ["cocoon", "capullo"]],
+    "A chick comes out of the egg.", "El pollito sale del huevo."],
+  ["A butterfly comes out of a ___.", "La mariposa sale de una ___.",
+    [["pupa (chrysalis)", "pupa (crisálida)"], ["nest", "nido"], ["flower", "flor"]],
+    "The caterpillar changes inside the pupa and comes out as a butterfly.", "La oruga cambia dentro de la pupa y sale convertida en mariposa."],
+  ["The silkworm makes a ___ to change into a moth.", "El gusano de seda hace un ___ para convertirse en polilla.",
+    [["cocoon", "capullo"], ["nest", "nido"], ["shell", "caparazón"]],
+    "The cocoon is made of silk.", "El capullo está hecho de seda."],
+  ["An adult silkworm is a ___.", "El gusano de seda adulto es una ___.",
+    [["moth", "polilla"], ["bee", "abeja"], ["frog", "rana"]],
+    "Silkworms change into white moths.", "Los gusanos de seda se convierten en polillas blancas."],
+  ["What is «caterpillar» in Spanish?", "¿Cómo se dice «caterpillar» en español?",
+    [["oruga", "oruga"], ["renacuajo", "renacuajo"], ["polilla", "polilla"]],
+    "Caterpillar = oruga.", "Caterpillar = oruga."],
+  ["What is «tadpole» in Spanish?", "¿Cómo se dice «tadpole» en español?",
+    [["renacuajo", "renacuajo"], ["oruga", "oruga"], ["pollito", "pollito"]],
+    "Tadpole = renacuajo.", "Tadpole = renacuajo."]
+];
+
+const THINK_VIDA = [
+  ["What is the tadpole's tail for?", "¿Para qué le sirve la cola al renacuajo?",
+    [["To swim in the water", "Para nadar en el agua"], ["To fly", "Para volar"], ["To climb trees", "Para trepar a los árboles"]],
+    "Tadpoles live in water. Later the tail disappears and they grow legs.", "Los renacuajos viven en el agua. Después pierden la cola y les salen patas."],
+  ["What does a caterpillar do most of the time?", "¿Qué hace la oruga casi todo el tiempo?",
+    [["It eats leaves to grow", "Come hojas para crecer"], ["It flies", "Vuela"], ["It lays eggs", "Pone huevos"]],
+    "The caterpillar needs a lot of energy to change into a butterfly.", "La oruga necesita mucha energía para convertirse en mariposa."],
+  ["Which animal changes more during its life?", "¿Qué animal cambia más durante su vida?",
+    [["A butterfly", "La mariposa"], ["A hen", "La gallina"], ["A dog", "El perro"]],
+    "A caterpillar looks very different from a butterfly. A chick already looks like a small hen.", "Una oruga no se parece nada a una mariposa. Un pollito ya parece una gallina pequeña."],
+  ["A tadpole lives in water. Where can an adult frog live?", "El renacuajo vive en el agua. ¿Dónde puede vivir la rana adulta?",
+    [["On land and in water", "En la tierra y en el agua"], ["Only in the sea", "Solo en el mar"], ["In the air", "En el aire"]],
+    "When frogs grow up, they can live on land and in water.", "Cuando crecen, las ranas pueden vivir en la tierra y en el agua."],
+  ["Why do frogs lay their eggs in water?", "¿Por qué las ranas ponen los huevos en el agua?",
+    [["Because tadpoles need water to live", "Porque los renacuajos necesitan agua para vivir"], ["Because the water is warm", "Porque el agua está caliente"], ["To clean them", "Para lavarlos"]],
+    "Tadpoles swim and breathe in the water.", "Los renacuajos nadan y respiran en el agua."],
+  ["What happens inside the pupa?", "¿Qué pasa dentro de la pupa?",
+    [["The caterpillar changes into a butterfly", "La oruga se convierte en mariposa"], ["The butterfly lays eggs", "La mariposa pone huevos"], ["The caterpillar sleeps for ever", "La oruga duerme para siempre"]],
+    "Inside the pupa, the body of the caterpillar changes completely.", "Dentro de la pupa, el cuerpo de la oruga cambia por completo."],
+  ["Why does the life cycle never stop?", "¿Por qué el ciclo de vida nunca se para?",
+    [["Adults have babies, and the babies grow into adults", "Los adultos tienen crías y las crías se hacen adultas"], ["Because animals never die", "Porque los animales no mueren nunca"], ["Because eggs never break", "Porque los huevos nunca se rompen"]],
+    "That is why it is a cycle: it happens again and again.", "Por eso es un ciclo: se repite una y otra vez."]
+];
+
+// ---------- Glosario ----------
+const GLOSARIO = [
+  ["2.1 Obtaining energy", [
+    ["herbivore", "herbívoro"], ["carnivore", "carnívoro"], ["omnivore", "omnívoro"], ["to eat", "comer"],
+    ["plants", "plantas"], ["meat", "carne"], ["teeth / tooth", "dientes / diente"], ["incisors", "incisivos"],
+    ["canines", "caninos (colmillos)"], ["molars", "muelas (molares)"], ["premolars", "premolares"], ["to cut", "cortar"],
+    ["to tear", "rasgar, romper"], ["to grind", "moler"], ["sharp", "afilado"], ["flat", "plano"],
+    ["ruminant", "rumiante"], ["beak", "pico"]]],
+  ["2.2 Relationship with the environment", [
+    ["environment", "el medio, donde viven"], ["habitat", "hábitat"], ["to adapt", "adaptarse"], ["to survive", "sobrevivir"],
+    ["terrestrial", "terrestre"], ["aquatic", "acuático"], ["flying", "volador"], ["land", "tierra"],
+    ["legs", "patas"], ["tail", "cola"], ["fins", "aletas"], ["wings", "alas"], ["webbed feet", "patas palmeadas (con membrana)"],
+    ["to hunt", "cazar"], ["predator", "depredador"], ["to protect", "proteger"], ["fur", "pelo, pelaje"], ["to hide", "esconderse"]]],
+  ["2.3 Reproduction", [
+    ["to reproduce", "reproducirse"], ["species", "especie"], ["extinction", "extinción"], ["viviparous", "vivíparo"],
+    ["oviparous", "ovíparo"], ["ovoviviparous", "ovovivíparo"], ["womb", "vientre de la madre (útero)"], ["egg", "huevo"],
+    ["to lay eggs", "poner huevos"], ["born alive", "nacer vivo"], ["mammal", "mamífero"], ["nest", "nido"]]],
+  ["2.4 Life cycles", [
+    ["life cycle", "ciclo de vida"], ["stage", "estado, etapa"], ["to grow", "crecer"], ["adult", "adulto"],
+    ["caterpillar", "oruga"], ["pupa (chrysalis)", "pupa (crisálida)"], ["butterfly", "mariposa"], ["tadpole", "renacuajo"],
+    ["frog", "rana"], ["chick", "pollito"], ["hen", "gallina"], ["silkworm", "gusano de seda"], ["cocoon", "capullo"], ["moth", "polilla"]]]
+];
+
+// ---------- Vocabulario ----------
+// Solo palabras escritas en Core Concepts (pp. 4–7) o en los mapas mentales 2.1 y 2.2 (marcadas «mapa»).
+// [inglés, español, emoji o "", punto]
+const VOCAB = [
+  ["herbivore", "herbívoro", "", "2.1"], ["carnivore", "carnívoro", "", "2.1"], ["omnivore", "omnívoro", "", "2.1"],
+  ["food", "comida", "🍽️", "2.1"], ["plants", "plantas", "🌱", "2.1"], ["meat", "carne", "🥩", "2.1"],
+  ["teeth", "dientes", "🦷", "2.1"], ["incisors", "incisivos", "", "2.1"], ["canines", "caninos (colmillos)", "", "2.1"],
+  ["molars", "muelas (molares)", "", "2.1"], ["premolars", "premolares", "", "2.1"],
+  ["to cut", "cortar", "✂️", "2.1"], ["to grind", "moler", "", "2.1"], ["to tear", "rasgar, romper", "", "2.1"],
+  ["sharp", "afilado", "", "2.1"], ["flat", "plano", "", "2.1"], ["birds", "aves", "🐦", "2.1"], ["beak", "pico", "", "2.1"],
+  ["ruminant", "rumiante", "🐄", "2.1"],                                   // mapa
+  ["sheep", "oveja", "🐑", "2.1"], ["squirrel", "ardilla", "🐿️", "2.1"], ["owl", "búho", "🦉", "2.1"],      // mapa
+  ["spider", "araña", "🕷️", "2.1"], ["hedgehog", "erizo", "🦔", "2.1"], ["duck", "pato", "🦆", "2.1"],     // mapa
+
+  ["environment", "el medio, donde viven", "", "2.2"], ["habitat", "hábitat", "", "2.2"],
+  ["to adapt", "adaptarse", "", "2.2"], ["to survive", "sobrevivir", "", "2.2"],
+  ["terrestrial", "terrestre", "", "2.2"], ["aquatic", "acuático", "", "2.2"], ["flying", "volador", "", "2.2"],
+  ["land", "tierra", "", "2.2"], ["water", "agua", "💧", "2.2"], ["legs", "patas", "", "2.2"], ["tails", "colas", "", "2.2"],
+  ["fins", "aletas", "", "2.2"], ["wings", "alas", "", "2.2"], ["to move", "moverse", "", "2.2"],
+  ["insects", "insectos", "🐞", "2.2"], ["mammals", "mamíferos", "", "2.2"], ["bats", "murciélagos", "🦇", "2.2"],
+  ["to swim", "nadar", "🏊", "2.2"], ["to fly", "volar", "", "2.2"], ["to hunt", "cazar", "", "2.2"],      // mapa
+  ["predators", "depredadores", "", "2.2"], ["oceans", "océanos", "🌊", "2.2"], ["seas", "mares", "", "2.2"],  // mapa
+  ["rivers", "ríos", "🏞️", "2.2"], ["cheetah", "guepardo", "🐆", "2.2"], ["sailfish", "pez vela", "🐟", "2.2"],  // mapa
+  ["peregrine falcon", "halcón peregrino", "🦅", "2.2"],                   // mapa
+
+  ["to reproduce", "reproducirse", "", "2.3"], ["species", "especie", "", "2.3"], ["extinction", "extinción", "", "2.3"],
+  ["viviparous", "vivíparo", "", "2.3"], ["oviparous", "ovíparo", "", "2.3"], ["ovoviviparous", "ovovivíparo", "", "2.3"],
+  ["birth", "nacimiento", "", "2.3"], ["womb", "vientre de la madre", "", "2.3"], ["mother", "madre", "", "2.3"],
+  ["eggs", "huevos", "🥚", "2.3"], ["reptiles", "reptiles", "🦎", "2.3"], ["born live", "nacer vivo", "", "2.3"],
+  ["inside", "dentro", "", "2.3"],
+
+  ["life cycle", "ciclo de vida", "🔄", "2.4"], ["stages", "etapas (estados)", "", "2.4"], ["living things", "seres vivos", "", "2.4"],
+  ["silk worm", "gusano de seda", "🐛", "2.4"], ["frog", "rana", "🐸", "2.4"], ["butterfly", "mariposa", "🦋", "2.4"],
+  ["chicken", "gallina, pollo", "🐔", "2.4"]
+];
+const PUNTOS = [["2.1", "Obtaining energy"], ["2.2", "The environment"], ["2.3", "Reproduction"], ["2.4", "Life cycles"]];
+
+// ---------- Voz en inglés (la del dispositivo; sin voz, no hay botones 🔊) ----------
+const hayVoz = "speechSynthesis" in window && typeof window.SpeechSynthesisUtterance !== "undefined";
+let voz = null;
+function elegirVoz() {
+  try {
+    const vs = speechSynthesis.getVoices();
+    voz = vs.find((v) => /^en[-_]GB$/i.test(v.lang)) || vs.find((v) => /^en[-_]GB/i.test(v.lang)) || vs.find((v) => /^en/i.test(v.lang)) || null;
+  } catch (e) { voz = null; }
+}
+if (hayVoz) { elegirVoz(); try { speechSynthesis.addEventListener("voiceschanged", elegirVoz); } catch (e) {} }
+function decir(texto) {
+  if (!hayVoz) return;
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(texto);
+    u.lang = voz ? voz.lang : "en-GB";
+    if (voz) u.voice = voz;
+    u.rate = 0.8;
+    speechSynthesis.speak(u);
+  } catch (e) {}
+}
+
+// =====================================================================
+// CONSTRUCCIÓN DE PREGUNTAS
+// Cada pregunta: { tipo: "una" | "varias" | "ordenar", clave, grupo, enunciado, opciones: [{en, es}],
+//                  correctas: [índices], porque, porqueEs, resumen, correctaTexto, pausa }
+// =====================================================================
+function barajar(lista) {
+  const a = lista.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+const hueco = (t) => t.replace("___", '<span class="hueco"></span>');
+const linea = (t, clase) => `<span class="es ${clase || ""}">${t}</span>`;
+
+function deHecho(prueba, h, n) {
+  const [pregunta, preguntaEs, respuestas, porque, porqueEs] = h;
+  const opciones = barajar(respuestas.map(([en, es]) => ({ en, es })));
+  const correcta = respuestas[0][0];
+  return {
+    tipo: "una", prueba, clave: prueba + "|" + pregunta + "|" + correcta, grupo: prueba + n,
+    enunciado: `<p class="frase">${hueco(pregunta)}</p><p class="centro">${linea(hueco(preguntaEs))}</p>`,
+    opciones, correctas: [opciones.findIndex((o) => o.en === correcta)],
+    porque, porqueEs, resumen: pregunta.replace("___", "…"), correctaTexto: correcta
+  };
+}
+
+function deAnimal(prueba, a, categorias, nombres) {
+  const [emoji, en, es, cat, porque, porqueEs] = a;
+  const bien = [].concat(cat);
+  const opciones = categorias.map((k) => ({ en: nombres[k][0], es: nombres[k][1] }));
+  return {
+    tipo: bien.length > 1 ? "varias" : "una", prueba, clave: prueba + "|" + en, grupo: en,
+    enunciado: `<div class="emoji">${emoji}</div><div class="animal">${en}</div><div class="centro">${linea(es)}</div>`,
+    opciones, correctas: bien.map((k) => categorias.indexOf(k)),
+    porque, porqueEs, resumen: `${emoji} ${en}`, correctaTexto: bien.map((k) => nombres[k][0]).join(" + ")
+  };
+}
+
+function deOrden(ciclo, inicio) {
+  const n = ciclo.etapas.length;
+  const piezas = [];
+  for (let i = 0; i < n; i++) piezas.push(ciclo.etapas[(inicio + i) % n]);
+  const primera = piezas[0];
+  const texto = piezas.map((p) => p[0]).join(" → ");
+  return {
+    tipo: "ordenar", prueba: "orden", clave: "orden|" + ciclo.id + "|" + inicio, grupo: ciclo.id,
+    enunciado: `<p class="frase">The life cycle of ${ciclo.en}</p><p class="centro">${linea("El ciclo de vida de " + ciclo.es)}</p>` +
+      `<p class="centro">Start with: <b>${primera[0]}</b>${linea("Empieza por: " + primera[1])}</p>`,
+    opciones: piezas.map(([en, es]) => ({ en, es })),
+    porque: texto, porqueEs: piezas.map((p) => p[1]).join(" → "),
+    resumen: `Life cycle of ${ciclo.en}`, correctaTexto: texto
+  };
+}
+
+function deSiguiente(ciclo, i, antes) {
+  const n = ciclo.etapas.length;
+  const etapa = ciclo.etapas[i];
+  const objetivo = ciclo.etapas[(i + (antes ? n - 1 : 1)) % n];
+  const otras = ciclo.etapas.filter((e) => e !== etapa && e !== objetivo);
+  // Si el ciclo es corto, añadir una etapa de otro ciclo (nunca huevos: todos los ciclos los tienen)
+  const ajenas = barajar(CICLOS.filter((c) => c !== ciclo).flatMap((c) => c.etapas))
+    .filter((e) => !e[0].includes("egg"));
+  const distractores = otras.slice(0, 2);
+  while (distractores.length < 2) distractores.push(ajenas.shift());
+  const opciones = barajar([objetivo, ...distractores]).map(([en, es]) => ({ en, es }));
+  const palabra = antes ? "before" : "after";
+  return {
+    tipo: "una", prueba: "siguiente", clave: `siguiente|${ciclo.id}|${i}|${palabra}`, grupo: ciclo.id,
+    enunciado: `<p class="frase">Life cycle of ${ciclo.en}:<br>what comes ${palabra} <b>${etapa[0]}</b>?</p>` +
+      `<p class="centro">${linea(`Ciclo de vida de ${ciclo.es}: ¿qué va ${antes ? "antes" : "después"} de «${etapa[1]}»?`)}</p>`,
+    opciones, correctas: [opciones.findIndex((o) => o.en === objetivo[0])],
+    porque: ciclo.etapas.map((e) => e[0]).join(" → "), porqueEs: ciclo.etapas.map((e) => e[1]).join(" → "),
+    resumen: `${ciclo.en}: what comes ${palabra} ${etapa[0]}?`, correctaTexto: objetivo[0]
+  };
+}
+
+// ---------- Vocabulario ----------
+const esVerbo = (en) => en.startsWith("to ");
+// Se puede deletrear: una sola palabra corta (los verbos sin «to»)
+const deletreable = (en) => /^(to )?[a-z]{3,9}$/.test(en);
+function palabrasDe(aj) {
+  const puntos = aj && aj.puntos && aj.puntos.length ? aj.puntos : PUNTOS.map((p) => p[0]);
+  return VOCAB.filter((v) => puntos.includes(v[3]));
+}
+// Dos distractores: primero del mismo punto y del mismo tipo (verbo o no), luego de cualquier punto
+// Parejas que se parecen demasiado para ponerlas juntas como opciones
+const PARECIDAS = [["environment", "habitat"]];
+const parecidas = (a, b) => PARECIDAS.some((p) => p.includes(a[0]) && p.includes(b[0]));
+function otrasPalabras(v, campo, aj) {
+  const lado = campo === "en" ? 0 : 1;
+  const valida = (x) => x !== v && x[lado] !== v[lado] && !parecidas(x, v);
+  const capas = [
+    VOCAB.filter((x) => valida(x) && x[3] === v[3] && esVerbo(x[0]) === esVerbo(v[0])),
+    palabrasDe(aj).filter((x) => valida(x) && esVerbo(x[0]) === esVerbo(v[0])),
+    VOCAB.filter((x) => valida(x) && esVerbo(x[0]) === esVerbo(v[0])),
+    VOCAB.filter(valida)
+  ];
+  const elegidas = [];
+  for (const capa of capas) for (const x of barajar(capa)) {
+    if (elegidas.length < 2 && !elegidas.some((e) => e[lado] === x[lado])) elegidas.push(x);
+  }
+  return elegidas;
+}
+const icono = (v) => v[2] ? `<div class="emoji">${v[2]}</div>` : "";
+const botonVoz = (texto, grande) => hayVoz
+  ? `<p class="centro"><button class="btn-suave ${grande ? "voz-grande" : ""}" data-voz="${texto}">🔊 ${grande ? "Listen again" : "Listen"}</button></p>` : "";
+
+function deVocab(prueba, v, aj) {
+  const [en, es] = v;
+  const base = { prueba, clave: prueba + "|" + en, grupo: en, voz: en, porque: `${en} = ${es}`, porqueEs: "" };
+  if (prueba === "significa") {
+    const opciones = barajar([v, ...otrasPalabras(v, "es", aj)]).map((x) => ({ en: x[1], es: x[1] }));
+    return { ...base, tipo: "una", opciones, correctas: [opciones.findIndex((o) => o.en === es)],
+      enunciado: icono(v) + `<div class="animal">${en}</div>` + botonVoz(en),
+      resumen: `${en} → ?`, correctaTexto: es };
+  }
+  if (prueba === "dilo") {
+    const opciones = barajar([v, ...otrasPalabras(v, "en", aj)]).map((x) => ({ en: x[0], es: x[0] }));
+    return { ...base, tipo: "una", opciones, correctas: [opciones.findIndex((o) => o.en === en)],
+      enunciado: icono(v) + `<div class="animal">${es}</div>`,
+      resumen: `${es} → ?`, correctaTexto: en };
+  }
+  if (prueba === "escucha") {
+    const opciones = barajar([v, ...otrasPalabras(v, "en", aj)]).map((x) => ({ en: x[0], es: x[0] }));
+    return { ...base, tipo: "una", opciones, correctas: [opciones.findIndex((o) => o.en === en)], autoVoz: true,
+      enunciado: `<div class="emoji">👂</div>` + botonVoz(en, true),
+      resumen: `🔊 ${en}`, correctaTexto: en };
+  }
+  // deletrea
+  const prefijo = esVerbo(en) ? "to " : "";
+  return { ...base, tipo: "deletrear", palabra: en.slice(prefijo.length), prefijo,
+    enunciado: icono(v) + `<div class="animal">${es}</div>` + botonVoz(en),
+    resumen: `${es} ✏️`, correctaTexto: en };
+}
+
+const PRUEBAS = {
+  significa: { titulo: "What does it mean?", tituloEs: "¿Qué significa?", vocab: true,
+    consigna: "Choose the Spanish meaning.", consignaEs: "Elige lo que significa en español.",
+    generar: (aj) => palabrasDe(aj).map((v) => deVocab("significa", v, aj)) },
+  dilo: { titulo: "How do you say it?", tituloEs: "¿Cómo se dice?", vocab: true,
+    consigna: "Choose the word in English.", consignaEs: "Elige la palabra en inglés.",
+    generar: (aj) => palabrasDe(aj).map((v) => deVocab("dilo", v, aj)) },
+  escucha: { titulo: "Listen 🔊", tituloEs: "Escucha", vocab: true, voz: true,
+    consigna: "Listen and choose the word you hear.", consignaEs: "Escucha y elige la palabra que oyes.",
+    generar: (aj) => palabrasDe(aj).map((v) => deVocab("escucha", v, aj)) },
+  deletrea: { titulo: "Spell it ✏️", tituloEs: "Escríbela", vocab: true,
+    consigna: "Tap the letters to write the word in English.", consignaEs: "Toca las letras para escribir la palabra en inglés.",
+    generar: (aj) => palabrasDe(aj).filter((v) => deletreable(v[0])).map((v) => deVocab("deletrea", v, aj)) },
+
+  dieta: { titulo: "Who eats what?", tituloEs: "¿Qué come?",
+    consigna: "Is it a herbivore, a carnivore or an omnivore?", consignaEs: "¿Es herbívoro, carnívoro u omnívoro?",
+    generar: () => ANIMALES_DIETA.map((a) => deAnimal("dieta", a, ["herbivore", "carnivore", "omnivore"], DIETAS)) },
+  dientes: { titulo: "Teeth & food", tituloEs: "Dientes y comida",
+    consigna: "Choose the right answer.", consignaEs: "Elige la respuesta correcta.",
+    generar: () => DIENTES.map((h, n) => deHecho("dientes", h, n)) },
+  pensar1: { titulo: "Think! 🤔", tituloEs: "¡Piensa!", pausa: true,
+    consigna: "Think and choose the best answer.", consignaEs: "Piensa y elige la mejor respuesta.",
+    generar: () => THINK_ENERGIA.map((h, n) => deHecho("pensar1", h, n)) },
+
+  medio: { titulo: "Land, water or air?", tituloEs: "¿Tierra, agua o aire?",
+    consigna: "Is it terrestrial, aquatic or flying?", consignaEs: "¿Es terrestre, acuático o volador?",
+    generar: () => ANIMALES_MEDIO.map((a) => deAnimal("medio", a, ["T", "A", "F"], MEDIOS)) },
+  mover: { titulo: "How does it move?", tituloEs: "¿Cómo se mueve?",
+    consigna: "What does it use to move?", consignaEs: "¿Qué usa para moverse?",
+    generar: () => ANIMALES_MOVER.map((a) => deAnimal("mover", a, ["legs", "fins", "wings"], MOVIMIENTOS)) },
+  palabras2: { titulo: "Key words", tituloEs: "Palabras clave",
+    consigna: "Choose the right word.", consignaEs: "Elige la palabra correcta.",
+    generar: () => PALABRAS_MEDIO.map((h, n) => deHecho("palabras2", h, n)) },
+  pensar2: { titulo: "Think! 🤔", tituloEs: "¡Piensa!", pausa: true,
+    consigna: "Think and choose the best answer.", consignaEs: "Piensa y elige la mejor respuesta.",
+    generar: () => THINK_MEDIO.map((h, n) => deHecho("pensar2", h, n)) },
+
+  nacer: { titulo: "How is it born?", tituloEs: "¿Cómo nace?",
+    consigna: "Viviparous, oviparous or ovoviviparous?", consignaEs: "¿Vivíparo, ovíparo u ovovivíparo?",
+    generar: () => ANIMALES_NACER.map((a) => deAnimal("nacer", a, ["viv", "ovi", "ovovi"], NACIMIENTOS)) },
+  palabras3: { titulo: "Key words", tituloEs: "Palabras clave",
+    consigna: "Choose the right word.", consignaEs: "Elige la palabra correcta.",
+    generar: () => PALABRAS_REPRO.map((h, n) => deHecho("palabras3", h, n)) },
+  pensar3: { titulo: "Think! 🤔", tituloEs: "¡Piensa!", pausa: true,
+    consigna: "Think and choose the best answer.", consignaEs: "Piensa y elige la mejor respuesta.",
+    generar: () => THINK_REPRO.map((h, n) => deHecho("pensar3", h, n)) },
+
+  orden: { titulo: "Put it in order", tituloEs: "Ordena el ciclo",
+    consigna: "Tap the stages in the right order.", consignaEs: "Toca las etapas en el orden correcto.",
+    generar: () => CICLOS.flatMap((c) => c.etapas.map((e, i) => deOrden(c, i))) },
+  siguiente: { titulo: "What comes next?", tituloEs: "¿Qué viene después?",
+    consigna: "Choose the right stage.", consignaEs: "Elige la etapa correcta.",
+    generar: () => CICLOS.flatMap((c) => c.etapas.flatMap((e, i) => [deSiguiente(c, i, false), deSiguiente(c, i, true)])) },
+  palabras4: { titulo: "Key words", tituloEs: "Palabras clave",
+    consigna: "Choose the right word.", consignaEs: "Elige la palabra correcta.",
+    generar: () => PALABRAS_VIDA.map((h, n) => deHecho("palabras4", h, n)) },
+  pensar4: { titulo: "Think! 🤔", tituloEs: "¡Piensa!", pausa: true,
+    consigna: "Think and choose the best answer.", consignaEs: "Piensa y elige la mejor respuesta.",
+    generar: () => THINK_VIDA.map((h, n) => deHecho("pensar4", h, n)) }
+};
+
+const TEMAS = [
+  { id: "energia", emoji: "🦷", titulo: "2.1 Obtaining energy", tituloEs: "Obtener energía",
+    desc: "Herbivores, carnivores, omnivores and their teeth", pruebas: ["dieta", "dientes", "pensar1"] },
+  { id: "medio", emoji: "🌍", titulo: "2.2 The environment", tituloEs: "Relación con el medio",
+    desc: "Terrestrial, aquatic and flying animals", pruebas: ["medio", "mover", "palabras2", "pensar2"] },
+  { id: "repro", emoji: "🥚", titulo: "2.3 Reproduction", tituloEs: "Reproducción",
+    desc: "Viviparous, oviparous and ovoviviparous", pruebas: ["nacer", "palabras3", "pensar3"] },
+  { id: "vida", emoji: "🦋", titulo: "2.4 Life cycles", tituloEs: "El ciclo de la vida",
+    desc: "Butterfly, frog, chicken and silkworm", pruebas: ["orden", "siguiente", "palabras4", "pensar4"] },
+  { id: "vocab", emoji: "📚", titulo: "Vocabulary", tituloEs: "Vocabulario", ancho: true, puntos: true,
+    desc: "Learn the key words: meaning, listening and spelling", pruebas: ["significa", "dilo", "escucha", "deletrea"] },
+  { id: "mix", emoji: "🎲", titulo: "Mix: all of Unit 2", tituloEs: "Todo el tema mezclado", ancho: true,
+    desc: "Questions from 2.1, 2.2, 2.3 and 2.4 — great before a test!",
+    pruebas: Object.keys(PRUEBAS).filter((id) => !PRUEBAS[id].vocab) }
+];
+
+// Reparte las pruebas por turnos, sin repetir preguntas ni el mismo animal seguido.
+// Si una prueba se queda sin preguntas nuevas, vuelve a usar las suyas (sin repetir las 3 últimas).
+function generarPartida(pruebas, cantidad, aj) {
+  const pools = pruebas.map((id) => ({ id, items: barajar(PRUEBAS[id].generar(aj)) }));
+  const elegidas = [];
+  const usadas = new Set();
+  let turno = [];
+  while (elegidas.length < cantidad) {
+    if (!turno.length) turno = barajar(pools);
+    const pool = turno.shift();
+    const ultimo = elegidas.length ? elegidas[elegidas.length - 1].grupo : null;
+    let i = pool.items.findIndex((q) => !usadas.has(q.clave) && q.grupo !== ultimo);
+    if (i < 0) i = pool.items.findIndex((q) => !usadas.has(q.clave));
+    if (i < 0) {
+      const recientes = new Set(elegidas.slice(-3).map((q) => q.clave));
+      pool.items = barajar(PRUEBAS[pool.id].generar(aj));
+      i = pool.items.findIndex((q) => !recientes.has(q.clave) && q.grupo !== ultimo);
+      if (i < 0) i = 0;
+    }
+    const [q] = pool.items.splice(i, 1);
+    usadas.add(q.clave);
+    q.pausa = q.tipo === "varias" || !!PRUEBAS[q.prueba].pausa;
+    elegidas.push(q);
+  }
+  return elegidas;
+}
+
+// =====================================================================
+// INTERFAZ
+// =====================================================================
+const $ = (id) => document.getElementById(id);
+let tema, ajustes, preguntas, actual, aciertos, fallos, respondida, temporizador;
+
+function mostrar(pantalla) {
+  for (const id of ["pantalla-menu", "pantalla-inicio", "pantalla-juego", "pantalla-final", "pantalla-glosario"]) {
+    $(id).classList.toggle("oculto", id !== pantalla);
+  }
+  window.scrollTo(0, 0);
+}
+
+// ---------- Ayuda en español ----------
+function ponerAyuda(activa) {
+  document.body.classList.toggle("ayuda", activa);
+  $("ayuda").textContent = activa ? "🇪🇸 Help: on" : "🇪🇸 Help: off";
+  try { localStorage.setItem("science-notebook-ayuda", activa ? "1" : "0"); } catch (e) {}
+}
+
+// ---------- Menú y opciones ----------
+function pintarMenu() {
+  const menu = $("menu");
+  for (const t of TEMAS) {
+    const b = document.createElement("button");
+    b.className = "tema" + (t.ancho ? " ancho" : "");
+    b.innerHTML = `<span class="icono">${t.emoji}</span><b>${t.titulo}</b>${linea(t.tituloEs)}<span class="desc">${t.desc}</span>`;
+    b.addEventListener("click", () => abrirTema(t));
+    menu.appendChild(b);
+  }
+  const g = document.createElement("button");
+  g.className = "tema ancho";
+  g.innerHTML = `<span class="icono">📖</span><b>Glossary</b>${linea("Glosario")}<span class="desc">Key words in English and Spanish</span>`;
+  g.addEventListener("click", () => mostrar("pantalla-glosario"));
+  menu.appendChild(g);
+}
+
+function abrirTema(t) {
+  tema = t;
+  $("titulo-tema").textContent = `${t.emoji} ${t.titulo}`;
+  $("desc-tema").innerHTML = t.desc + linea(t.tituloEs);
+  $("aviso-inicio").textContent = "";
+  const esMix = t.id === "mix";
+  $("tarjeta-puntos").classList.toggle("oculto", !t.puntos);
+  $("tarjeta-pruebas").classList.toggle("oculto", esMix);
+  $("num-pruebas").textContent = t.puntos ? "2" : "1";
+  $("num-cantidad").textContent = esMix ? "1" : t.puntos ? "3" : "2";
+  $("opciones-puntos").innerHTML = t.puntos ? PUNTOS.map(([id, nombre]) =>
+    `<label class="casilla"><input type="checkbox" name="punto" value="${id}" checked> <span>${id} ${nombre}</span></label>`).join("") : "";
+  const cont = $("opciones-pruebas");
+  cont.innerHTML = "";
+  if (!esMix) {
+    for (const id of t.pruebas) {
+      if (PRUEBAS[id].voz && !hayVoz) continue;
+      const p = PRUEBAS[id];
+      cont.insertAdjacentHTML("beforeend",
+        `<label class="casilla"><input type="checkbox" name="prueba" value="${id}" checked> <span>${p.titulo}${linea(p.tituloEs)}</span></label>`);
+    }
+  }
+  cargarAjustes();
+  mostrar("pantalla-inicio");
+}
+
+function leerAjustes() {
+  return {
+    pruebas: tema.id === "mix" ? tema.pruebas.slice()
+      : [...document.querySelectorAll('#opciones-pruebas input:checked')].map((i) => i.value),
+    puntos: [...document.querySelectorAll('#opciones-puntos input:checked')].map((i) => i.value),
+    cantidad: Number(document.querySelector('input[name="cantidad"]:checked').value)
+  };
+}
+function guardarAjustes() {
+  try { localStorage.setItem("science-notebook-" + tema.id, JSON.stringify(ajustes)); } catch (e) {}
+}
+function cargarAjustes() {
+  let a = null;
+  try { a = JSON.parse(localStorage.getItem("science-notebook-" + tema.id)); } catch (e) {}
+  if (!a) return;
+  document.querySelectorAll('#opciones-pruebas input').forEach((i) => (i.checked = a.pruebas.includes(i.value)));
+  if (a.puntos) document.querySelectorAll('#opciones-puntos input').forEach((i) => (i.checked = a.puntos.includes(i.value)));
+  document.querySelectorAll('input[name="cantidad"]').forEach((i) => (i.checked = Number(i.value) === a.cantidad));
+}
+
+// ---------- Partida ----------
+function empezar() {
+  ajustes = leerAjustes();
+  if (tema.puntos && !ajustes.puntos.length) { $("aviso-inicio").textContent = "Choose at least one part. · Elige al menos un punto."; return; }
+  if (!ajustes.pruebas.length) { $("aviso-inicio").textContent = "Choose at least one game. · Elige al menos un juego."; return; }
+  $("aviso-inicio").textContent = "";
+  guardarAjustes();
+  preguntas = generarPartida(ajustes.pruebas, ajustes.cantidad, ajustes);
+  actual = 0;
+  aciertos = 0;
+  fallos = [];
+  mostrar("pantalla-juego");
+  pintarPregunta();
+}
+
+function crearBoton(o) {
+  const b = document.createElement("button");
+  b.className = "resp";
+  b.innerHTML = `<span class="num oculto"></span>${o.en}` + (o.es && o.es !== o.en ? linea(o.es) : "");
+  return b;
+}
+
+function columnas(opciones) {
+  if (opciones.some((o) => o.en.length > 18)) return "uno";
+  return opciones.length === 3 ? "tres" : "dos";
+}
+
+function pintarPregunta() {
+  clearTimeout(temporizador);
+  const q = preguntas[actual];
+  const p = PRUEBAS[q.prueba];
+  respondida = false;
+  $("contador").textContent = `Question ${actual + 1} of ${preguntas.length}`;
+  $("aciertos").textContent = `✔ ${aciertos}`;
+  $("progreso").style.width = (actual / preguntas.length) * 100 + "%";
+  $("tipo").innerHTML = p.titulo + linea(p.tituloEs);
+  const consigna = $("consigna");
+  if (q.tipo === "varias") {
+    consigna.className = "consigna multi";
+    consigna.innerHTML = "⚠️ Choose ALL the correct answers, then press Check." + linea("Elige TODAS las respuestas correctas y pulsa Check.");
+  } else {
+    consigna.className = "consigna";
+    consigna.innerHTML = p.consigna + linea(p.consignaEs);
+  }
+  $("feedback").className = "feedback";
+  $("feedback").innerHTML = "";
+  $("siguiente").style.display = "none";
+  $("comprobar").style.display = "none";
+  $("enunciado").innerHTML = q.enunciado;
+  const cont = $("respuestas");
+  cont.innerHTML = "";
+  if (q.tipo === "una") pintarUna(q, cont);
+  if (q.tipo === "varias") pintarVarias(q, cont);
+  if (q.tipo === "ordenar") pintarOrdenar(q, cont);
+  if (q.tipo === "deletrear") pintarDeletrear(q, cont);
+  conectarVoz($("enunciado"));
+  if (q.autoVoz) decir(q.voz);
+}
+
+// Botones 🔊: cualquier elemento con data-voz dice ese texto
+function conectarVoz(cont) {
+  cont.querySelectorAll("[data-voz]").forEach((b) => b.addEventListener("click", () => decir(b.dataset.voz)));
+}
+
+function pintarDeletrear(q, cont) {
+  const letras = q.palabra.split("");
+  let orden = barajar(letras.map((l, i) => i));
+  for (let n = 0; n < 10 && orden.every((x, i) => x === i); n++) orden = barajar(orden);
+  const puestas = []; // índices de las fichas pulsadas
+  const huecos = document.createElement("div");
+  huecos.className = "huecos";
+  const fichas = document.createElement("div");
+  fichas.className = "fichas";
+  const botones = orden.map((idx) => {
+    const b = document.createElement("button");
+    b.className = "resp ficha";
+    b.textContent = letras[idx];
+    b.addEventListener("click", () => {
+      if (respondida || b.disabled) return;
+      puestas.push(b);
+      b.disabled = true;
+      pintarHuecos();
+      if (puestas.length === letras.length) comprobar();
+    });
+    fichas.appendChild(b);
+    return b;
+  });
+  const borrar = document.createElement("button");
+  borrar.className = "btn-suave";
+  borrar.textContent = "⌫ Delete";
+  borrar.addEventListener("click", () => {
+    if (respondida || !puestas.length) return;
+    puestas.pop().disabled = false;
+    pintarHuecos();
+  });
+  const acciones = document.createElement("p");
+  acciones.className = "centro";
+  acciones.appendChild(borrar);
+  cont.append(huecos, fichas, acciones);
+  pintarHuecos();
+
+  function escrito() { return puestas.map((b) => b.textContent).join(""); }
+  function pintarHuecos(estado) {
+    const hecho = escrito();
+    huecos.className = "huecos" + (estado ? " " + estado : "");
+    huecos.innerHTML = (q.prefijo ? `<span class="prefijo">${q.prefijo.trim()}</span>` : "") +
+      letras.map((l, i) => `<span class="letra">${hecho[i] || ""}</span>`).join("");
+  }
+  function comprobar() {
+    const bien = escrito() === q.palabra;
+    pintarHuecos(bien ? "bien" : "mal");
+    botones.forEach((b) => (b.disabled = true));
+    acciones.style.display = "none";
+    terminar(bien, q, q.prefijo + escrito());
+  }
+}
+
+function pintarUna(q, cont) {
+  const f = document.createElement("div");
+  f.className = "botones " + columnas(q.opciones);
+  const botones = q.opciones.map((o, i) => {
+    const b = crearBoton(o);
+    b.addEventListener("click", () => {
+      if (respondida) return;
+      marcar(botones, [i], q.correctas);
+      terminar(q.correctas[0] === i, q, q.opciones[i].en);
+    });
+    f.appendChild(b);
+    return b;
+  });
+  cont.appendChild(f);
+}
+
+function pintarVarias(q, cont) {
+  const elegidas = new Set();
+  const f = document.createElement("div");
+  f.className = "botones " + columnas(q.opciones);
+  const botones = q.opciones.map((o, i) => {
+    const b = crearBoton(o);
+    b.addEventListener("click", () => {
+      if (respondida) return;
+      if (elegidas.has(i)) elegidas.delete(i); else elegidas.add(i);
+      b.classList.toggle("elegido", elegidas.has(i));
+      $("comprobar").disabled = elegidas.size === 0;
+    });
+    f.appendChild(b);
+    return b;
+  });
+  cont.appendChild(f);
+  const comprobar = $("comprobar");
+  comprobar.style.display = "block";
+  comprobar.disabled = true;
+  comprobar.onclick = () => {
+    if (respondida || !elegidas.size) return;
+    comprobar.style.display = "none";
+    const lista = [...elegidas];
+    marcar(botones, lista, q.correctas);
+    const bien = lista.length === q.correctas.length && lista.every((i) => q.correctas.includes(i));
+    terminar(bien, q, lista.map((i) => q.opciones[i].en).join(" + "));
+  };
+}
+
+function pintarOrdenar(q, cont) {
+  const orden = barajar(q.opciones.map((o, i) => i));
+  const elegidos = [];
+  const f = document.createElement("div");
+  f.className = "botones uno";
+  const botones = orden.map((idx) => {
+    const b = crearBoton(q.opciones[idx]);
+    b.addEventListener("click", () => {
+      if (respondida || elegidos.includes(idx)) return;
+      elegidos.push(idx);
+      const num = b.querySelector(".num");
+      num.textContent = elegidos.length;
+      num.classList.remove("oculto");
+      b.classList.add("elegido");
+      if (elegidos.length === q.opciones.length) comprobar();
+    });
+    f.appendChild(b);
+    return b;
+  });
+  const borrar = document.createElement("button");
+  borrar.className = "btn-suave";
+  borrar.textContent = "↺ Start again";
+  borrar.style.marginTop = "12px";
+  borrar.addEventListener("click", () => {
+    if (respondida) return;
+    elegidos.length = 0;
+    botones.forEach((b) => { b.classList.remove("elegido"); b.querySelector(".num").classList.add("oculto"); });
+  });
+  cont.append(f, borrar);
+
+  function comprobar() {
+    borrar.style.display = "none";
+    const bien = elegidos.every((idx, pos) => idx === pos);
+    botones.forEach((b, i) => {
+      b.disabled = true;
+      b.classList.remove("elegido");
+      b.classList.add(elegidos.indexOf(orden[i]) === orden[i] ? "bien" : "mal");
+    });
+    terminar(bien, q, elegidos.map((i) => q.opciones[i].en).join(" → "));
+  }
+}
+
+// Verde: las correctas. Rojo: las elegidas que no lo eran.
+function marcar(botones, elegidas, correctas) {
+  botones.forEach((b, i) => {
+    b.disabled = true;
+    b.classList.remove("elegido");
+    if (correctas.includes(i)) b.classList.add("bien");
+    else if (elegidas.includes(i)) b.classList.add("mal");
+  });
+}
+
+const FELICITACIONES = ["Well done! 🎉", "Great! ⭐", "Correct! 👏", "Amazing! 🦋", "Brilliant! 🌟", "You're a scientist! 🔬"];
+
+function terminar(bien, q, elegida) {
+  respondida = true;
+  const fb = $("feedback");
+  const explicacion = `<span class="porque">${q.porque}</span>${linea(q.porqueEs)}`;
+  if (bien) {
+    aciertos++;
+    $("aciertos").textContent = `✔ ${aciertos}`;
+    fb.className = "feedback bien";
+    const titular = FELICITACIONES[Math.floor(Math.random() * FELICITACIONES.length)];
+    if (q.pausa) {
+      fb.innerHTML = `<span class="titular">${titular}</span>${explicacion}`;
+      $("siguiente").style.display = "block";
+    } else {
+      fb.innerHTML = `<span class="titular">${titular}</span>`;
+      temporizador = setTimeout(siguiente, 1300);
+    }
+  } else {
+    fallos.push({ q, elegida });
+    fb.className = "feedback mal";
+    fb.innerHTML = `<span class="titular">Almost! The answer is: ${q.correctaTexto}</span>` +
+      linea("¡Casi! Mira la respuesta correcta.") + explicacion;
+    $("siguiente").style.display = "block";
+  }
+  // Vocabulario: se oye la palabra en inglés al corregir y se puede repetir
+  if (q.voz && hayVoz) {
+    if (!bien || q.pausa) fb.insertAdjacentHTML("beforeend", botonVoz(q.voz));
+    conectarVoz(fb);
+    decir(q.voz);
+  }
+}
+
+function siguiente() {
+  clearTimeout(temporizador);
+  actual++;
+  if (actual < preguntas.length) pintarPregunta();
+  else pintarFinal();
+}
+
+function pintarFinal() {
+  const total = preguntas.length;
+  const porcentaje = aciertos / total;
+  const estrellas = porcentaje >= 0.9 ? 3 : porcentaje >= 0.7 ? 2 : porcentaje >= 0.5 ? 1 : 0;
+  $("estrellas").textContent = "⭐".repeat(estrellas) + "☆".repeat(3 - estrellas);
+  $("nota").textContent = `${aciertos} / ${total}`;
+  const mensajes = [
+    ["Keep practising, you can do it!", "¡Sigue practicando, que tú puedes!"],
+    ["Good job! Review your mistakes and try again.", "¡Vas bien! Repasa los fallos y vuelve a intentarlo."],
+    ["Very good!", "¡Muy bien hecho!"],
+    ["Perfect! You're an animal expert! 🏆", "¡Perfecto! ¡Eres experta en animales! 🏆"]
+  ][aciertos === total ? 3 : estrellas];
+  $("mensaje").innerHTML = mensajes[0] + linea(mensajes[1]);
+
+  const lista = $("lista-fallos");
+  lista.innerHTML = "";
+  $("tarjeta-fallos").classList.toggle("oculto", fallos.length === 0);
+  for (const { q, elegida } of fallos) {
+    const li = document.createElement("li");
+    li.innerHTML = `<div>${q.resumen}</div><div>You chose <s>${elegida}</s> → <b>${q.correctaTexto}</b></div>`;
+    lista.appendChild(li);
+  }
+  $("progreso").style.width = "100%";
+  mostrar("pantalla-final");
+}
+
+function pintarGlosario() {
+  const cont = $("glosario");
+  for (const [titulo, palabras] of GLOSARIO) {
+    const t = document.createElement("div");
+    t.className = "tarjeta";
+    t.innerHTML = `<h2>${titulo}</h2><table class="glosario">` +
+      palabras.map(([en, es]) => `<tr><td>${en}</td><td>${es}</td></tr>`).join("") + "</table>";
+    cont.appendChild(t);
+  }
+}
+
+function alMenu() {
+  clearTimeout(temporizador);
+  mostrar("pantalla-menu");
+}
+
+// ---------- Arranque ----------
+let ayudaGuardada = false;
+try { ayudaGuardada = localStorage.getItem("science-notebook-ayuda") === "1"; } catch (e) {}
+ponerAyuda(ayudaGuardada);
+pintarMenu();
+pintarGlosario();
+$("ayuda").addEventListener("click", () => ponerAyuda(!document.body.classList.contains("ayuda")));
+$("volver-menu").addEventListener("click", alMenu);
+$("glosario-volver").addEventListener("click", alMenu);
+$("empezar").addEventListener("click", empezar);
+$("siguiente").addEventListener("click", siguiente);
+$("salir").addEventListener("click", alMenu);
+$("otra-vez").addEventListener("click", empezar);
+$("cambiar").addEventListener("click", () => abrirTema(tema));
+$("al-menu").addEventListener("click", alMenu);
+</script>
+</body>
+</html>

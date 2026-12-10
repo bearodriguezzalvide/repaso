@@ -298,7 +298,7 @@
   EX.forEach(d => { d.total = total[d.id]; });
 
   /* ---------- State (this device only) ---------- */
-  const KEY = "sports-pe-circuit-v1";
+  const KEY = "repaso-sports-pe-circuit-v1";
   let S = null;
   try { const raw = localStorage.getItem(KEY); if (raw) S = JSON.parse(raw); } catch (e) { S = null; }
   if (!S || typeof S !== "object" || !S.ex) S = { ex: {}, review: [] };

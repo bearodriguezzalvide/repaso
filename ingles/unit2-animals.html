@@ -201,6 +201,7 @@
   .listen-btns { display: flex; flex-wrap: wrap; gap: 10px; }
   .listen-btns .btn svg { width: 20px; height: 20px; fill: currentColor; vertical-align: -4px; margin-right: 6px; }
   .listen-text { margin-top: 18px; }
+  .listen-status { margin: 8px 0 0; min-height: 1.4em; color: var(--muted); font-weight: 700; }
   .listen-text p { margin: 8px 0 4px; font-size: 1.1rem; line-height: 1.6; }
   .wl.clues { columns: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); gap: 6px 22px; width: 100%; line-height: 1.3; }
   .wl.clues li { display: flex; align-items: center; gap: 10px; min-height: 42px; }
@@ -465,7 +466,7 @@
   ];
   LISTEN.forEach((d, i) => {
     d.group = "listen"; d.label = "L" + (i + 1); d.total = d.data.length; d.n = EX.length + 1;
-    d.es = "Escucha el texto todas las veces que quieras (también más despacio). Después lee cada frase y elige True (verdad) o False (falso).";
+    d.es = "Escucha el texto todas las veces que quieras. Se lee frase a frase, con una pausa entre frases; si va rápido, pulsa «Muy despacio». Después lee cada frase y elige True (verdad) o False (falso).";
     EX.push(d);
   });
 
@@ -652,15 +653,43 @@
   }
 
 
+  /* Sentence by sentence, with a silence after each one */
+  let readToken = 0, readUtt = null;
+  function stopReading() { readToken++; readUtt = null; if (canSpeak) { try { speechSynthesis.cancel(); } catch (e) { /* ignore */ } } }
+  function readAloud(text, rate, pause, statusEl) {
+    if (!canSpeak) return;
+    stopReading();
+    const my = readToken, parts = (text.match(/[^.!?]+[.!?]+/g) || [text]).map(s => s.trim());
+    let i = 0;
+    const show = s => { if (statusEl) statusEl.textContent = s; };
+    const step = () => {
+      if (my !== readToken) return;
+      if (i >= parts.length) { show("Fin. Puedes escucharlo otra vez."); return; }
+      show(`Frase ${i + 1} de ${parts.length}…`);
+      const u = new SpeechSynthesisUtterance(parts[i]);
+      u.lang = voice ? voice.lang : "en-GB";
+      if (voice) u.voice = voice;
+      u.rate = rate;
+      const done = () => { if (my !== readToken || readUtt !== u) return; readUtt = null; i++; setTimeout(step, pause); };
+      u.onend = done; u.onerror = done;
+      readUtt = u; // keep a reference so the browser does not drop the end event
+      try { speechSynthesis.speak(u); } catch (e) { show(""); }
+    };
+    step();
+  }
+
   /* ---------- Listening ---------- */
   function listening(def, box) {
+    const status = h("p", { class: "listen-status", "aria-live": "polite" });
     if (canSpeak) {
       box.append(h("div", { class: "listen-card" },
         h("span", { class: "listen-ico", html: SPEAKER }),
         h("div", {}, h("p", { class: "listen-t" }, "Escucha con atención"),
           h("div", { class: "listen-btns" },
-            h("button", { type: "button", class: "btn", html: SPEAKER + "Escuchar", onclick: () => speak(def.text) }),
-            h("button", { type: "button", class: "btn ghost", onclick: () => speak(def.text, true) }, "Más despacio")))));
+            h("button", { type: "button", class: "btn", html: SPEAKER + "Escuchar", onclick: () => readAloud(def.text, 0.7, 1300, status) }),
+            h("button", { type: "button", class: "btn ghost", onclick: () => readAloud(def.text, 0.5, 2500, status) }, "Muy despacio"),
+            h("button", { type: "button", class: "btn ghost", onclick: () => { stopReading(); status.textContent = ""; } }, "Parar")),
+          status)));
     } else {
       box.append(h("div", { class: "note" }, "Este dispositivo no puede leer en voz alta. Pide a mamá o papá que te lean el texto: está en «Ver el texto», al final."));
     }
@@ -765,6 +794,7 @@
   /* ---------- Home ---------- */
   const home = document.getElementById("home"), station = document.getElementById("station");
   function showHome() {
+    stopReading();
     current = null; station.hidden = true; home.hidden = false; home.innerHTML = "";
     const GROUPS = [["main", "Circuito del tema 2", "Vocabulario, ortografía y frases del tema."],
                     ["gym", "Gimnasio de gramática: to have got", "Para aprender a construir frases afirmativas, negativas y preguntas con has got. Empieza por G1."],
@@ -809,6 +839,7 @@
   /* ---------- Station shell ---------- */
   let footEl = null;
   function openStation(def) {
+    stopReading();
     current = def; home.hidden = true; station.hidden = false; station.innerHTML = "";
     const count = h("span", { class: "count", id: "st-count" });
     station.append(

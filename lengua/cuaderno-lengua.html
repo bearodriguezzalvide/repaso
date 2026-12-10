@@ -1,0 +1,1202 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cuaderno de Lengua</title>
+<style>
+  :root {
+    --fondo: #fff8ec;
+    --tarjeta: #ffffff;
+    --texto: #2b2d42;
+    --suave: #6c6f85;
+    --primario: #3a86ff;
+    --primario-osc: #2667cc;
+    --acierto: #2a9d4f;
+    --acierto-fondo: #e3f7e9;
+    --fallo: #d62839;
+    --fallo-fondo: #fde4e6;
+    --elegido: #ffbe0b;
+    --borde: #e6e1d6;
+    --radio: 18px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--fondo);
+    color: var(--texto);
+    font-family: "Segoe UI Rounded", "Nunito", "Segoe UI", system-ui, sans-serif;
+    font-size: 20px;
+    display: flex;
+    justify-content: center;
+    padding: 16px;
+  }
+  main { width: 100%; max-width: 720px; }
+  h1 { font-size: 1.7em; margin: 8px 0 4px; text-align: center; }
+  .subtitulo { text-align: center; color: var(--suave); margin: 0 0 20px; }
+  .tarjeta {
+    background: var(--tarjeta);
+    border-radius: var(--radio);
+    box-shadow: 0 4px 0 var(--borde);
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+  .tarjeta h2 { font-size: 1.05em; margin: 0 0 12px; }
+  .opciones { display: flex; flex-wrap: wrap; gap: 10px; }
+  .casilla {
+    display: flex; align-items: center; gap: 8px;
+    border: 3px solid var(--borde);
+    border-radius: 14px;
+    padding: 10px 16px;
+    cursor: pointer;
+    user-select: none;
+    background: #fff;
+  }
+  .casilla:has(input:checked) { border-color: var(--primario); background: #eaf2ff; }
+  .casilla input { width: 22px; height: 22px; accent-color: var(--primario); flex: none; }
+  .ejemplo { color: var(--suave); font-size: .8em; }
+  button {
+    font: inherit;
+    border: none;
+    border-radius: 16px;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .btn-grande {
+    display: block;
+    width: 100%;
+    padding: 18px;
+    font-size: 1.2em;
+    font-weight: 700;
+    background: var(--primario);
+    color: #fff;
+    box-shadow: 0 5px 0 var(--primario-osc);
+  }
+  .btn-grande:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--primario-osc); }
+  .btn-suave {
+    padding: 10px 18px;
+    background: #fff;
+    color: var(--texto);
+    border: 3px solid var(--borde);
+    font-size: .9em;
+    font-weight: 700;
+  }
+  .aviso { color: var(--fallo); text-align: center; min-height: 1.4em; margin: 8px 0 0; font-size: .9em; }
+  .cabecera { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+  .cabecera h1 { margin: 0; font-size: 1.4em; }
+
+  /* Menú */
+  .menu { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+  .tema {
+    text-align: left;
+    background: var(--tarjeta);
+    color: var(--texto);
+    padding: 18px;
+    box-shadow: 0 4px 0 var(--borde);
+    border: 3px solid transparent;
+  }
+  .tema:hover { border-color: var(--primario); }
+  .tema:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--borde); }
+  .tema .icono { font-size: 2.2em; display: block; }
+  .tema b { display: block; font-size: 1.05em; margin: 6px 0 2px; }
+  .tema span.desc { color: var(--suave); font-size: .8em; }
+
+  /* Juego */
+  .barra { height: 14px; background: var(--borde); border-radius: 10px; overflow: hidden; margin: 4px 0 6px; }
+  .barra > div { height: 100%; width: 0; background: var(--elegido); transition: width .3s; }
+  .marcador { display: flex; justify-content: space-between; align-items: center; color: var(--suave); font-size: .85em; margin-bottom: 12px; }
+  .tipo { text-align: center; font-weight: 700; color: var(--primario-osc); margin: 0 0 6px; }
+  .consigna { text-align: center; color: var(--suave); margin: 0 0 14px; font-size: .9em; }
+  .verbo { text-align: center; font-size: 2.6em; font-weight: 800; margin: 6px 0 4px; word-break: break-word; }
+  .emoji { text-align: center; font-size: 3.4em; line-height: 1.1; }
+  .datos { text-align: center; font-size: 1.15em; margin: 4px 0 8px; }
+  .frase { text-align: center; font-size: 1.35em; font-weight: 700; margin: 10px 0; line-height: 1.5; }
+  .hueco { display: inline-block; min-width: 3.5em; border-bottom: 4px solid var(--elegido); }
+  .etiqueta {
+    display: inline-block;
+    background: #f1ecff; color: #5a3fc0;
+    border-radius: 999px; padding: 3px 14px; font-size: .8em; font-weight: 700;
+  }
+  .texto {
+    background: #fffdf6;
+    border: 2px dashed var(--borde);
+    border-radius: 14px;
+    padding: 14px 16px;
+    line-height: 1.55;
+    font-size: .95em;
+    margin-bottom: 10px;
+  }
+  .texto.cartel { text-align: center; background: #2b2d42; color: #fff; border: none; }
+  .texto.cartel .grande { font-size: 1.6em; font-weight: 800; display: block; margin: 6px 0; }
+  .texto.aviso-cole { background: #fff4d1; border-color: var(--elegido); }
+  .texto.nota { background: #fffbe0; font-family: "Comic Sans MS", "Segoe Print", cursive; transform: rotate(-.6deg); }
+  .titulo-texto { text-align: center; font-weight: 800; margin: 0 0 6px; }
+  .pregunta { font-weight: 700; margin: 12px 0 0; text-align: center; }
+  .centro { text-align: center; }
+  .grupo { margin-top: 16px; }
+  .grupo-titulo { text-align: center; color: var(--suave); font-size: .85em; margin-bottom: 8px; }
+  .botones { display: grid; gap: 10px; }
+  .botones.uno { grid-template-columns: 1fr; }
+  .botones.dos { grid-template-columns: repeat(2, 1fr); }
+  .botones.tres { grid-template-columns: repeat(3, 1fr); }
+  .resp {
+    padding: 16px 10px;
+    font-size: 1.05em;
+    font-weight: 700;
+    background: #fff;
+    color: var(--texto);
+    border: 3px solid var(--borde);
+    box-shadow: 0 4px 0 var(--borde);
+    min-height: 64px;
+  }
+  .botones.uno .resp { text-align: left; font-weight: 600; font-size: .95em; padding: 14px 16px; }
+  .resp:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--borde); }
+  .resp.elegido { border-color: var(--elegido); background: #fff4d1; }
+  .resp.bien { border-color: var(--acierto); background: var(--acierto-fondo); color: var(--acierto); }
+  .resp.mal { border-color: var(--fallo); background: var(--fallo-fondo); color: var(--fallo); }
+  .resp:disabled { cursor: default; }
+  .num {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 1.6em; height: 1.6em; border-radius: 50%;
+    background: var(--elegido); color: var(--texto);
+    font-weight: 800; margin-right: 8px; vertical-align: middle;
+  }
+  .feedback {
+    margin-top: 16px; padding: 14px 16px; border-radius: 14px;
+    text-align: center; font-size: 1em; display: none;
+  }
+  .feedback.bien { display: block; background: var(--acierto-fondo); color: var(--acierto); font-weight: 700; }
+  .feedback.mal { display: block; background: var(--fallo-fondo); color: var(--texto); }
+  .feedback .pista { display: block; margin-top: 6px; font-size: .9em; color: var(--suave); }
+  .feedback ol { text-align: left; margin: 8px 0 0; padding-left: 1.4em; font-size: .9em; }
+  #siguiente { margin-top: 14px; display: none; }
+
+  /* Final */
+  .estrellas { text-align: center; font-size: 3em; letter-spacing: 6px; margin: 4px 0; }
+  .nota-final { text-align: center; font-size: 2em; font-weight: 800; margin: 0; }
+  .mensaje { text-align: center; color: var(--suave); margin: 4px 0 0; }
+  .fallos { list-style: none; padding: 0; margin: 0; }
+  .fallos li { padding: 10px 0; border-bottom: 1px solid var(--borde); font-size: .9em; }
+  .fallos li:last-child { border-bottom: none; }
+  .fallos b { color: var(--acierto); }
+  .fallos s { color: var(--fallo); }
+  .acciones { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 12px; }
+  .oculto { display: none; }
+
+  @media (max-width: 480px) {
+    body { font-size: 18px; }
+    .verbo { font-size: 2.1em; }
+    .botones.tres { grid-template-columns: 1fr 1fr; }
+    .menu { grid-template-columns: 1fr; }
+  }
+</style>
+<style>.up-link{display:inline-flex;align-items:center;min-height:44px;padding:2px 0;font:700 16px/1.2 system-ui,sans-serif;color:inherit;opacity:.75;text-decoration:none}.up-link:hover{opacity:1}</style>
+</head>
+<body>
+<main>
+  <a class="up-link" href="./">← Lengua</a>
+
+  <!-- MENÚ -->
+  <section id="pantalla-menu">
+    <h1>📒 Cuaderno de Lengua</h1>
+    <p class="subtitulo">Elige un tema para practicar</p>
+    <div class="menu" id="menu"></div>
+  </section>
+
+  <!-- OPCIONES DEL TEMA -->
+  <section id="pantalla-inicio" class="oculto">
+    <div class="cabecera">
+      <button class="btn-suave" id="volver-menu">← Menú</button>
+      <h1 id="titulo-tema"></h1>
+      <span style="width:80px"></span>
+    </div>
+    <p class="subtitulo" id="desc-tema"></p>
+    <div id="ajustes"></div>
+    <button class="btn-grande" id="empezar">¡Empezar! ▶</button>
+    <p class="aviso" id="aviso-inicio"></p>
+  </section>
+
+  <!-- JUEGO -->
+  <section id="pantalla-juego" class="oculto">
+    <div class="barra"><div id="progreso"></div></div>
+    <div class="marcador">
+      <span id="contador">Pregunta 1 de 10</span>
+      <span id="aciertos">✔ 0</span>
+      <button class="btn-suave" id="salir" style="padding:4px 12px">✕ Salir</button>
+    </div>
+
+    <div class="tarjeta">
+      <p class="tipo" id="tipo"></p>
+      <p class="consigna" id="consigna"></p>
+      <div id="enunciado"></div>
+      <div id="respuestas"></div>
+      <div class="feedback" id="feedback"></div>
+      <button class="btn-grande" id="siguiente">Siguiente ➜</button>
+    </div>
+  </section>
+
+  <!-- FINAL -->
+  <section id="pantalla-final" class="oculto">
+    <h1>¡Juego terminado!</h1>
+    <div class="tarjeta">
+      <div class="estrellas" id="estrellas"></div>
+      <p class="nota-final" id="nota"></p>
+      <p class="mensaje" id="mensaje"></p>
+    </div>
+    <div class="tarjeta" id="tarjeta-fallos">
+      <h2>Para repasar</h2>
+      <ul class="fallos" id="lista-fallos"></ul>
+    </div>
+    <button class="btn-grande" id="otra-vez">Jugar otra vez 🔄</button>
+    <div class="acciones">
+      <button class="btn-suave" id="cambiar">Cambiar opciones</button>
+      <button class="btn-suave" id="al-menu">Volver al menú</button>
+    </div>
+  </section>
+
+</main>
+
+<script>
+// =====================================================================
+// DATOS
+// =====================================================================
+
+// ---------- Verbos (persona y número) ----------
+// Solo verbos regulares, sin cambios de ortografía ni de raíz en estos tiempos.
+const VERBOS = [
+  "cantar", "saltar", "bailar", "nadar", "pintar", "estudiar", "dibujar", "mirar", "lavar", "cocinar", "ayudar", "saludar",
+  "comer", "beber", "correr", "aprender", "vender", "barrer",
+  "vivir", "escribir", "subir", "abrir", "compartir", "recibir"
+];
+
+const TERMINACIONES = {
+  presente: {
+    ar: ["o", "as", "a", "amos", "áis", "an"],
+    er: ["o", "es", "e", "emos", "éis", "en"],
+    ir: ["o", "es", "e", "imos", "ís", "en"]
+  },
+  pasado: {
+    ar: ["é", "aste", "ó", "amos", "asteis", "aron"],
+    er: ["í", "iste", "ió", "imos", "isteis", "ieron"],
+    ir: ["í", "iste", "ió", "imos", "isteis", "ieron"]
+  },
+  // Solo se usa en «El verbo» (cantaba, comía)
+  imperfecto: {
+    ar: ["aba", "abas", "aba", "ábamos", "abais", "aban"],
+    er: ["ía", "ías", "ía", "íamos", "íais", "ían"],
+    ir: ["ía", "ías", "ía", "íamos", "íais", "ían"]
+  }
+};
+const FUTURO = ["é", "ás", "á", "emos", "éis", "án"];
+
+// Índice de persona: 0 yo, 1 tú, 2 él/ella, 3 nosotros, 4 vosotros, 5 ellos
+const PRONOMBRES = ["yo", "tú", "él / ella", "nosotros / nosotras", "vosotros / vosotras", "ellos / ellas"];
+const PRONOMBRES_CORTOS = ["yo", "tú", "él/ella", "nosotros/as", "vosotros/as", "ellos/ellas"];
+const PERSONA = ["1ª", "2ª", "3ª"];
+const NUMERO = ["singular", "plural"];
+
+function conjugar(infinitivo, tiempo, p) {
+  if (tiempo === "futuro") return infinitivo + FUTURO[p];
+  const raiz = infinitivo.slice(0, -2);
+  const grupo = infinitivo.slice(-2);
+  return raiz + TERMINACIONES[tiempo][grupo][p];
+}
+
+function nombrePersona(p) {
+  return PERSONA[p % 3] + " persona del " + NUMERO[p < 3 ? 0 : 1];
+}
+
+// ---------- El verbo ----------
+// Formas irregulares frecuentes y su infinitivo
+const IRREGULARES = [
+  ["es", "ser"], ["somos", "ser"], ["era", "ser"], ["va", "ir"], ["vamos", "ir"],
+  ["tiene", "tener"], ["tengo", "tener"], ["hace", "hacer"], ["hizo", "hacer"],
+  ["vio", "ver"], ["dijo", "decir"], ["puso", "poner"], ["durmió", "dormir"],
+  ["duermo", "dormir"], ["sintió", "sentir"], ["juega", "jugar"], ["quiere", "querer"],
+  ["puede", "poder"], ["viene", "venir"], ["salgo", "salir"], ["pido", "pedir"],
+  ["estaban", "estar"], ["encendió", "encender"], ["despertó", "despertar"], ["ríe", "reír"]
+];
+const OTROS_INFINITIVOS = ["tocar", "reír", "rugir", "sentir", "buscar", "empezar", "jugar", "dormir", "ser", "ir", "tener", "hacer", "ver", "decir", "poner", "querer", "poder", "venir", "salir", "pedir", "estar", "encender", "despertar"];
+const TODOS_INFINITIVOS = [...new Set([...VERBOS, ...OTROS_INFINITIVOS])];
+
+// Frase con hueco, forma correcta, forma que no concuerda y sujeto
+const CONCORDANCIA = [
+  ["Los niños ___ en el patio.", "juegan", "juega", "Los niños"],
+  ["Mi hermana ___ un cuento antes de dormir.", "lee", "leen", "Mi hermana"],
+  ["Ayer Pablo ___ muy tarde a casa.", "llegó", "llegaron", "Pablo"],
+  ["Las vacas ___ hierba en el prado.", "comen", "come", "Las vacas"],
+  ["Anoche el perro ___ sin parar.", "ladró", "ladraron", "el perro"],
+  ["Tú ___ muy bien la flauta.", "tocas", "tocáis", "Tú"],
+  ["Nosotras ___ al parque los sábados.", "vamos", "va", "Nosotras"],
+  ["Vosotros ___ la mesa para cenar.", "ponéis", "pones", "Vosotros"],
+  ["Yo ___ al fútbol con mis amigos.", "juego", "juegan", "Yo"],
+  ["Los pájaros ___ en el árbol cada mañana.", "cantaban", "cantaba", "Los pájaros"],
+  ["Mi abuelo ___ un huerto precioso.", "tiene", "tienen", "Mi abuelo"],
+  ["Las ranas ___ de piedra en piedra.", "saltan", "salta", "Las ranas"],
+  ["Lucía y Marcos ___ un castillo de arena.", "hicieron", "hizo", "Lucía y Marcos"],
+  ["El gato ___ tranquilamente en el sofá.", "dormía", "dormían", "El gato"],
+  ["Mañana nosotros ___ excursión.", "tendremos", "tendrá", "nosotros"],
+  ["Los bomberos ___ el fuego enseguida.", "apagaron", "apagó", "Los bomberos"],
+  ["Mi madre ___ una tarta de chocolate.", "prepara", "preparan", "Mi madre"],
+  ["¿Tú ___ nadar?", "sabes", "saben", "Tú"],
+  ["Ellas ___ al cine el domingo.", "irán", "irá", "Ellas"],
+  ["El león ___ muy fuerte.", "rugió", "rugieron", "El león"],
+  ["Los alumnos ___ en sus cuadernos.", "escriben", "escribe", "Los alumnos"],
+  ["La abeja ___ de flor en flor.", "vuela", "vuelan", "La abeja"],
+  ["Vosotras ___ muy rápido.", "corréis", "corres", "Vosotras"],
+  ["Yo ___ una carta a mi abuela.", "escribí", "escribieron", "Yo"],
+  ["Los cachorros ___ encima de la cama.", "estaban", "estaba", "Los cachorros"],
+  ["Cuando encendió la luz, Sara ___ al gato.", "vio", "vieron", "Sara"]
+];
+
+// ---------- Onomatopeyas ----------
+// cat: animal o cosa. evitar: opciones que también podrían hacer ese sonido.
+const SONIDOS = [
+  { o: "GUAU GUAU", e: "🐶", n: "un perro", cat: "animal" },
+  { o: "MIAU", e: "🐱", n: "un gato", cat: "animal" },
+  { o: "MUUU", e: "🐮", n: "una vaca", cat: "animal" },
+  { o: "BEEE", e: "🐑", n: "una oveja", cat: "animal" },
+  { o: "CROAC", e: "🐸", n: "una rana", cat: "animal" },
+  { o: "CUA CUA", e: "🦆", n: "un pato", cat: "animal" },
+  { o: "QUIQUIRIQUÍ", e: "🐓", n: "un gallo", cat: "animal" },
+  { o: "PÍO PÍO", e: "🐥", n: "un pollito", cat: "animal" },
+  { o: "BZZZ", e: "🐝", n: "una abeja", cat: "animal" },
+  { o: "GRRR", e: "🦁", n: "un león", cat: "animal", evitar: ["un perro"] },
+  { o: "HIIII", e: "🐴", n: "un caballo", cat: "animal" },
+  { o: "OINC OINC", e: "🐷", n: "un cerdo", cat: "animal" },
+  { o: "UH UH", e: "🦉", n: "un búho", cat: "animal" },
+  { o: "RING RING", e: "📞", n: "un teléfono", cat: "cosa", evitar: ["un reloj"] },
+  { o: "TIC TAC", e: "⏰", n: "un reloj", cat: "cosa", evitar: ["un teléfono"] },
+  { o: "DIN DON", e: "🔔", n: "un timbre", cat: "cosa" },
+  { o: "CRASH", e: "💥", n: "un cristal que se rompe", cat: "cosa" },
+  { o: "SHHH", e: "🤫", n: "alguien que pide silencio", cat: "cosa" },
+  { o: "BUAAA", e: "😭", n: "un bebé que llora", cat: "cosa" },
+  { o: "CLAP CLAP", e: "👏", n: "un aplauso", cat: "cosa" },
+  { o: "ACHÍS", e: "🤧", n: "un estornudo", cat: "cosa" },
+  { o: "ÑAM ÑAM", e: "😋", n: "alguien que come con ganas", cat: "cosa" },
+  { o: "TOC TOC", e: "🚪", n: "alguien que llama a la puerta", cat: "cosa" },
+  { o: "PI PI", e: "🚗", n: "el claxon de un coche", cat: "cosa" },
+  { o: "JA JA JA", e: "😂", n: "alguien que se ríe", cat: "cosa" },
+  { o: "ZZZ", e: "😴", n: "alguien que duerme", cat: "cosa" },
+  { o: "BUM", e: "🎆", n: "unos fuegos artificiales", cat: "cosa" }
+];
+
+const ADIVINANZAS = [
+  ["Hace CROAC y salta en la charca.", "🐸 la rana"],
+  ["Hace MUUU, vive en la granja y nos da leche.", "🐮 la vaca"],
+  ["Hace BZZZ y fabrica miel.", "🐝 la abeja"],
+  ["Hace GUAU y mueve la cola cuando está contento.", "🐶 el perro"],
+  ["Hace CUA CUA y nada en el estanque.", "🦆 el pato"],
+  ["Hace BEEE y con su lana se hacen jerséis.", "🐑 la oveja"],
+  ["Hace MIAU y le encanta perseguir ratones.", "🐱 el gato"],
+  ["Hace QUIQUIRIQUÍ cuando sale el sol.", "🐓 el gallo"],
+  ["Hace GRRR y lo llaman el rey de la selva.", "🦁 el león"],
+  ["Hace HIIII y lo podemos montar.", "🐴 el caballo"],
+  ["Hace OINC y le encanta revolcarse en el barro.", "🐷 el cerdo"],
+  ["Hace PÍO PÍO y acaba de salir del huevo.", "🐥 el pollito"],
+  ["Hace UH UH por la noche y tiene los ojos muy grandes.", "🦉 el búho"]
+];
+
+// ---------- Describir un animal ----------
+const COMIDA = [
+  ["🐄", "la vaca", "herbívoro", "come hierba"],
+  ["🐴", "el caballo", "herbívoro", "come hierba y heno"],
+  ["🐰", "el conejo", "herbívoro", "come hierba, hojas y zanahorias"],
+  ["🦒", "la jirafa", "herbívoro", "come hojas de los árboles"],
+  ["🐘", "el elefante", "herbívoro", "come hierba, hojas y frutas"],
+  ["🐑", "la oveja", "herbívoro", "come hierba"],
+  ["🦓", "la cebra", "herbívoro", "come hierba"],
+  ["🐨", "el koala", "herbívoro", "come hojas de eucalipto"],
+  ["🦁", "el león", "carnívoro", "caza otros animales para comer su carne"],
+  ["🐯", "el tigre", "carnívoro", "caza otros animales para comer su carne"],
+  ["🐺", "el lobo", "carnívoro", "caza otros animales para comer su carne"],
+  ["🦈", "el tiburón", "carnívoro", "come peces y otros animales del mar"],
+  ["🦅", "el águila", "carnívoro", "caza conejos, ratones y otros animales"],
+  ["🐊", "el cocodrilo", "carnívoro", "caza peces y otros animales"],
+  ["🦔", "el erizo", "insectívoro", "se alimenta sobre todo de insectos"],
+  ["🦎", "el camaleón", "insectívoro", "atrapa insectos con su lengua"],
+  ["🐸", "la rana", "insectívoro", "atrapa insectos con su lengua"],
+  ["🐦", "la golondrina", "insectívoro", "caza insectos mientras vuela"],
+  ["🐜", "el oso hormiguero", "insectívoro", "come hormigas y termitas"],
+  ["🐻", "el oso", "omnívoro", "come frutas, miel, peces y pequeños animales"],
+  ["🐷", "el cerdo", "omnívoro", "come de todo: plantas, frutas y restos de comida"],
+  ["🐔", "la gallina", "omnívoro", "come granos, hierba, gusanos e insectos"],
+  ["🐭", "el ratón", "omnívoro", "come semillas, frutas e insectos"],
+  ["🦝", "el mapache", "omnívoro", "come frutas, peces, insectos y huevos"]
+];
+
+const RASGO = {
+  ave: "tiene plumas y pico, y nace de un huevo",
+  mamífero: "de pequeño toma la leche de su madre",
+  reptil: "tiene la piel cubierta de escamas"
+};
+const CLASE = [
+  ["🦜", "el guacamayo", "ave"],
+  ["🦅", "el águila", "ave"],
+  ["🐧", "el pingüino", "ave", "no vuela, pero tiene plumas y pico, y nace de un huevo"],
+  ["🐔", "la gallina", "ave"],
+  ["🦉", "el búho", "ave"],
+  ["🦢", "el cisne", "ave"],
+  ["🐘", "el elefante", "mamífero"],
+  ["🐬", "el delfín", "mamífero", "vive en el mar, pero de pequeño toma la leche de su madre"],
+  ["🦇", "el murciélago", "mamífero", "vuela, pero de pequeño toma la leche de su madre"],
+  ["🐋", "la ballena", "mamífero", "vive en el mar, pero de pequeña toma la leche de su madre"],
+  ["🐶", "el perro", "mamífero"],
+  ["🦔", "el erizo", "mamífero", "tiene púas, pero de pequeño toma la leche de su madre"],
+  ["🐄", "la vaca", "mamífero", "de pequeña toma la leche de su madre"],
+  ["🐢", "la tortuga", "reptil", "tiene caparazón y escamas"],
+  ["🐊", "el cocodrilo", "reptil"],
+  ["🐍", "la serpiente", "reptil"],
+  ["🦎", "el lagarto", "reptil"],
+  ["🦎", "la iguana", "reptil"]
+];
+
+// Frase con hueco, respuesta correcta y otras dos opciones
+const FICHA = [
+  ["🦔", "El erizo tiene el cuerpo cubierto de ___.", "púas", "plumas", "escamas"],
+  ["🦅", "El águila caza con sus afiladas ___.", "garras", "pezuñas", "aletas"],
+  ["🐄", "La vaca tiene ___ en las patas.", "pezuñas", "garras", "membranas"],
+  ["🦆", "El pato tiene ___ entre los dedos para nadar mejor.", "membranas", "púas", "garras"],
+  ["🐟", "Los peces nadan moviendo sus ___.", "aletas", "alas", "pezuñas"],
+  ["🦜", "El guacamayo tiene el cuerpo cubierto de ___ de colores.", "plumas", "escamas", "púas"],
+  ["🐍", "La serpiente tiene la piel cubierta de ___.", "escamas", "plumas", "púas"],
+  ["🐦", "Los pájaros vuelan gracias a sus ___.", "alas", "aletas", "pezuñas"],
+  ["🐻‍❄️", "El oso polar tiene mucho ___ para no pasar frío.", "pelo", "plumas", "escamas"],
+  ["🐘", "El elefante coge la comida con su ___.", "trompa", "pico", "aleta"],
+  ["🐔", "La gallina come granos con su ___.", "pico", "trompa", "aleta"],
+  ["🐢", "La tortuga se esconde dentro de su ___.", "caparazón", "nido", "pico"],
+  ["🐬", "El delfín es un animal ___: vive en el mar.", "acuático", "volador", "terrestre"]
+];
+
+const CRIAS = [
+  ["🐶", "del perro", "cachorro"],
+  ["🐸", "de la rana", "renacuajo"],
+  ["🐟", "del pez", "alevín"],
+  ["🐔", "de la gallina", "pollito"],
+  ["🐄", "de la vaca", "ternero"],
+  ["🐴", "del caballo", "potro"],
+  ["🐑", "de la oveja", "cordero"],
+  ["🐐", "de la cabra", "cabrito"],
+  ["🦆", "del pato", "patito"],
+  ["🐷", "del cerdo", "lechón"]
+];
+
+// ---------- Partes del cuento ----------
+const CUENTOS = [
+  ["Tito y la luna", [
+    "Había una vez un ratoncito llamado Tito que vivía en un agujero junto al granero.",
+    "Una noche, Tito quiso tocar la luna. Subió al tejado, pero el viento sopló tan fuerte que se quedó atrapado en la chimenea.",
+    "Por suerte, la lechuza Clara lo ayudó a bajar. Desde entonces, Tito mira la luna desde su ventana. Y colorín colorado, este cuento se ha acabado."
+  ]],
+  ["La princesa y el dragón", [
+    "Érase una vez, en un reino muy lejano, una princesa a la que le encantaba leer.",
+    "Un día, un dragón se llevó todos los libros del reino a su cueva y nadie se atrevía a ir a buscarlos.",
+    "La princesa fue a la cueva y descubrió que el dragón solo quería aprender a leer. Le enseñó y se hicieron grandes amigos."
+  ]],
+  ["Burbuja, el pez curioso", [
+    "En un pequeño estanque vivía Burbuja, un pez naranja muy curioso.",
+    "Una mañana, una tormenta llenó el estanque de hojas y ramas, y Burbuja no encontraba el camino a casa.",
+    "Siguiendo la luz del sol, Burbuja encontró por fin su roca favorita y vivió feliz para siempre."
+  ]],
+  ["El zapatero y los duendes", [
+    "Hace mucho tiempo, en un pueblo junto al mar, vivía un zapatero llamado Andrés.",
+    "Una noche, unos duendes entraron en su taller, se probaron todos los zapatos y los dejaron llenos de barro.",
+    "Andrés les hizo unos zapatos a su medida y los duendes, muy contentos, lo ayudaron a trabajar. Y fueron felices y comieron perdices."
+  ]],
+  ["Lenta se pierde en el bosque", [
+    "Había una vez una tortuga llamada Lenta que vivía en el bosque con sus amigos.",
+    "El día de la gran carrera, Lenta se despistó, se perdió entre los árboles y empezó a oscurecer.",
+    "Sus amigos la buscaron con linternas hasta encontrarla y todos volvieron juntos a casa cantando."
+  ]],
+  ["Pip, el robot del parque", [
+    "En una ciudad llena de luces vivía Pip, un pequeño robot que limpiaba las calles.",
+    "Un día, Pip se quedó sin batería en medio del parque y nadie sabía cómo ayudarlo.",
+    "Una niña lo acercó a un rayo de sol, Pip se recargó y desde entonces limpia el parque todas las mañanas."
+  ]]
+];
+const PARTES = ["Inicio", "Nudo", "Desenlace"];
+const QUE_ES_PARTE = {
+  Inicio: "El inicio presenta a los personajes y dónde ocurre la historia.",
+  Nudo: "El nudo cuenta el problema que aparece en la historia.",
+  Desenlace: "El desenlace cuenta cómo se resuelve el problema y cómo termina la historia."
+};
+
+const FORMULAS = [
+  ["Había una vez…", "Comienzo"],
+  ["Érase una vez…", "Comienzo"],
+  ["Hace mucho, mucho tiempo…", "Comienzo"],
+  ["En un país muy lejano…", "Comienzo"],
+  ["Érase que se era…", "Comienzo"],
+  ["Cuentan que hace muchos años…", "Comienzo"],
+  ["Y colorín colorado, este cuento se ha acabado.", "Final"],
+  ["Y fueron felices y comieron perdices.", "Final"],
+  ["Y vivieron felices por siempre jamás.", "Final"],
+  ["Y colorín colorete, por la chimenea sale un cohete.", "Final"],
+  ["Y así termina esta historia.", "Final"],
+  ["Y este cuento se acabó.", "Final"]
+];
+
+// ---------- Comprensión lectora ----------
+// En cada pregunta, la primera opción es la correcta.
+const LECTURAS = [
+  {
+    id: "adopta", titulo: "Cartel: Adopta, no compres", clase: "cartel",
+    html: `🐾 PROTECTORA HUELLITAS 🐾<span class="grande">Adopta, no compres</span>Ellos te esperan.<br><br>Sábado 15 · Plaza Mayor · De 10:00 a 14:00`,
+    preguntas: [
+      ["¿Para qué sirve este cartel?", ["Para animar a la gente a adoptar animales.", "Para vender perros y gatos.", "Para contar un cuento de animales."]],
+      ["¿Qué pretende la frase «Adopta, no compres»?", ["Hacer una petición o dar un consejo.", "Dar una información.", "Contar lo que pasó ayer."]],
+      ["¿Cuándo pueden ir las personas a conocer a los animales?", ["El sábado 15, de 10:00 a 14:00.", "El domingo por la tarde.", "Todos los días del año."]],
+      ["¿Quién ha hecho el cartel?", ["Una protectora de animales.", "Una tienda de mascotas.", "Un colegio."]],
+      ["¿Qué significa «Ellos te esperan»?", ["Que los animales necesitan una familia.", "Que los perros están esperando el autobús.", "Que hay que llegar pronto a la plaza."]]
+    ]
+  },
+  {
+    id: "granja", titulo: "Aviso: Excursión a la granja", clase: "aviso-cole",
+    html: `<p class="titulo-texto">📢 AVISO</p>El próximo viernes visitaremos la granja escuela «El Encinar». Traed ropa cómoda, una gorra y el almuerzo. Salimos a las 9:00 desde la puerta del colegio. ¡No lleguéis tarde!<br><br><i>Las profesoras de 3.º</i>`,
+    preguntas: [
+      ["¿Qué tipo de texto es?", ["Un aviso.", "Un cuento.", "Una receta."]],
+      ["¿Adónde van a ir los alumnos?", ["A una granja escuela.", "Al zoo.", "A la playa."]],
+      ["¿Qué cosa NO dice el aviso que haya que llevar?", ["Un balón.", "Una gorra.", "El almuerzo."]],
+      ["¿Qué pretende la frase «¡No lleguéis tarde!»?", ["Pedir que sean puntuales.", "Dar información sobre la granja.", "Contar algo divertido."]],
+      ["¿Quién escribe el aviso?", ["Las profesoras de 3.º", "Los alumnos de 3.º", "El dueño de la granja."]]
+    ]
+  },
+  {
+    id: "bigotes", titulo: "Nota: Para Marta", clase: "nota",
+    html: `Marta:<br>He salido a comprar pan. Vuelvo en media hora. Dale de comer a Bigotes, su comida está en el armario de la cocina. ¡No le des chocolate, que le sienta mal!<br>Besos,<br>Papá`,
+    preguntas: [
+      ["¿Quién escribe la nota?", ["Papá.", "Marta.", "Bigotes."]],
+      ["¿Para qué escribe la nota?", ["Para avisar de que ha salido y pedir un favor.", "Para contar un cuento.", "Para invitar a una fiesta."]],
+      ["¿Quién será Bigotes?", ["La mascota de la familia.", "El hermano de Marta.", "Un vecino."]],
+      ["¿Dónde está la comida de Bigotes?", ["En el armario de la cocina.", "En la nevera.", "En la panadería."]],
+      ["¿Por qué no hay que darle chocolate a Bigotes?", ["Porque le sienta mal.", "Porque se ha acabado.", "Porque es para papá."]]
+    ]
+  },
+  {
+    id: "pincho", titulo: "Cuento: El erizo Pincho", clase: "",
+    html: `<p class="titulo-texto">El erizo Pincho</p>Pincho era un erizo muy tímido. Cuando alguien se acercaba, se hacía una bola y sacaba todas sus púas. Por eso, los demás animales del bosque pensaban que no quería jugar con ellos.<br>Un día de otoño, a la ardilla Rita se le cayeron todas sus castañas por la ladera. Pincho rodó como una pelota, las recogió con sus púas y se las devolvió.<br>Desde aquel día, Pincho y Rita juegan juntos cada tarde.`,
+    preguntas: [
+      ["¿Cómo era Pincho al principio del cuento?", ["Tímido.", "Travieso.", "Gruñón."]],
+      ["¿Por qué los demás animales no jugaban con Pincho?", ["Porque pensaban que no quería jugar con ellos.", "Porque Pincho era muy grande.", "Porque Pincho vivía muy lejos."]],
+      ["¿Cuál es el problema (el nudo) del cuento?", ["A Rita se le caen las castañas por la ladera.", "Pincho y Rita juegan juntos cada tarde.", "Pincho vive en el bosque."]],
+      ["¿Cómo ayudó Pincho a Rita?", ["Recogió las castañas con sus púas.", "Le prestó su casa.", "Le dio parte de su comida."]],
+      ["¿Qué nos enseña este cuento?", ["Que no hay que juzgar a los demás sin conocerlos.", "Que los erizos son peligrosos.", "Que las castañas caen en otoño."]]
+    ]
+  },
+  {
+    id: "agua", titulo: "Cartel: Cada gota cuenta", clase: "cartel",
+    html: `💧<span class="grande">¡Cada gota cuenta!</span>Cierra el grifo mientras te lavas los dientes.<br>Dúchate en lugar de bañarte.<br><br>El agua es de todos. Cuídala.`,
+    preguntas: [
+      ["¿De qué trata este cartel?", ["De ahorrar agua.", "De cómo lavarse bien los dientes.", "De ir a la piscina."]],
+      ["¿Qué pretende la frase «Cierra el grifo mientras te lavas los dientes»?", ["Hacer una petición o dar un consejo.", "Dar una información.", "Contar una historia."]],
+      ["¿Qué significa «¡Cada gota cuenta!»?", ["Que hasta un poco de agua es importante.", "Que hay que contar las gotas.", "Que las gotas saben contar."]],
+      ["¿Por qué el cartel usa frases cortas?", ["Para llamar la atención y que se lea rápido.", "Porque no hay nada más que decir.", "Porque es un cuento."]],
+      ["En «Cuídala», ¿a qué se refiere «la»?", ["Al agua.", "A la ducha.", "A la persona que lee el cartel."]]
+    ]
+  }
+];
+
+// =====================================================================
+// UTILIDADES
+// =====================================================================
+const $ = (id) => document.getElementById(id);
+
+function barajar(lista) {
+  const a = lista.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+const azar = (lista) => lista[Math.floor(Math.random() * lista.length)];
+const mayuscula = (t) => t[0].toUpperCase() + t.slice(1);
+const recortar = (t, n = 38) => (t.length > n ? t.slice(0, n).trim() + "…" : t);
+
+function distractores(correcta, lista, n) {
+  return barajar([...new Set(lista)].filter((x) => x !== correcta)).slice(0, n);
+}
+
+function mostrar(pantalla) {
+  for (const id of ["pantalla-menu", "pantalla-inicio", "pantalla-juego", "pantalla-final"]) {
+    $(id).classList.toggle("oculto", id !== pantalla);
+  }
+  window.scrollTo(0, 0);
+}
+
+function crearBoton(texto, alPulsar) {
+  const b = document.createElement("button");
+  b.className = "resp";
+  b.textContent = texto;
+  b.addEventListener("click", () => alPulsar(b));
+  return b;
+}
+
+// =====================================================================
+// PRUEBAS
+// Cada prueba devuelve una lista de preguntas. Tipos de pregunta:
+//   elegir  → opciones + correcta
+//   quien   → persona y número (dos grupos de botones)
+//   ordenar → piezas en el orden correcto
+// =====================================================================
+function combinacionesVerbo(aj) {
+  const lista = [];
+  for (const verbo of VERBOS)
+    for (const tiempo of aj.tiempo)
+      for (let p = 0; p < 6; p++) lista.push({ verbo, tiempo, p, forma: conjugar(verbo, tiempo, p) });
+  return lista;
+}
+
+const PRUEBAS = {
+  // ---------- Persona y número ----------
+  quien: {
+    titulo: "¿Quién lo hace?", consigna: "Elige la persona y el número del verbo.",
+    generar: (aj) => combinacionesVerbo(aj).map((c) => ({
+      tipo: "quien", p: c.p, correcta: nombrePersona(c.p),
+      enunciado: `<div class="verbo">${c.forma}</div><p class="centro"><span class="etiqueta">${c.tiempo}</span></p>`,
+      pista: `«${c.forma}» va con <b>${PRONOMBRES_CORTOS[c.p]}</b>: ${nombrePersona(c.p)}.`,
+      resumen: `${c.forma} (¿quién lo hace?)`, clave: c.forma, grupo: c.verbo
+    }))
+  },
+  pronombre: {
+    titulo: "¿Qué pronombre va?", consigna: "Elige el pronombre que va con este verbo.",
+    generar: (aj) => combinacionesVerbo(aj).map((c) => ({
+      tipo: "elegir", opciones: PRONOMBRES, barajar: false, columnas: 2, correcta: PRONOMBRES[c.p],
+      enunciado: `<div class="verbo">${c.forma}</div><p class="centro"><span class="etiqueta">${c.tiempo}</span></p>`,
+      pista: `«${c.forma}» va con <b>${PRONOMBRES_CORTOS[c.p]}</b>: ${nombrePersona(c.p)}.`,
+      resumen: `${c.forma} (¿qué pronombre va?)`, clave: c.forma, grupo: c.verbo
+    }))
+  },
+  forma: {
+    titulo: "¿Cómo se dice?", consigna: "Elige la forma correcta del verbo.",
+    generar: (aj) => combinacionesVerbo(aj).map((c) => {
+      // Distractores: el mismo verbo en otras personas del mismo tiempo y una de otro tiempo
+      const mismoTiempo = barajar([0, 1, 2, 3, 4, 5].filter((p) => p !== c.p).map((p) => conjugar(c.verbo, c.tiempo, p)))
+        .filter((f) => f !== c.forma);
+      const otrosTiempos = [];
+      for (const t of ["presente", "pasado", "futuro"])
+        for (let p = 0; p < 6; p++) otrosTiempos.push(conjugar(c.verbo, t, p));
+      const otro = barajar(otrosTiempos.filter((f) => f !== c.forma && !mismoTiempo.includes(f)))[0];
+      const opciones = [...new Set([c.forma, ...mismoTiempo.slice(0, 2), otro, ...mismoTiempo.slice(2)])].slice(0, 4);
+      return {
+        tipo: "elegir", opciones, columnas: 2, correcta: c.forma,
+        enunciado: `<div class="verbo">${c.verbo}</div><p class="datos">${nombrePersona(c.p)}</p><p class="centro"><span class="etiqueta">${c.tiempo}</span></p>`,
+        pista: `${PRONOMBRES_CORTOS[c.p]} + ${c.verbo} en ${c.tiempo} → <b>${PRONOMBRES_CORTOS[c.p]} ${c.forma}</b>`,
+        resumen: `${c.verbo}, ${nombrePersona(c.p)}, ${c.tiempo}`, clave: c.forma, grupo: c.verbo
+      };
+    })
+  },
+
+  // ---------- El verbo ----------
+  infoforma: {
+    titulo: "¿Infinitivo o forma verbal?", consigna: "Los infinitivos terminan en -ar, -er o -ir.",
+    generar: () => {
+      const lista = [];
+      for (const v of TODOS_INFINITIVOS) {
+        lista.push({
+          tipo: "elegir", opciones: ["Infinitivo", "Forma verbal"], barajar: false, columnas: 2, correcta: "Infinitivo",
+          enunciado: `<div class="verbo">${v}</div>`,
+          pista: `«${v}» termina en -${v.slice(-2)}: es el infinitivo, el nombre del verbo.`,
+          resumen: `${v} (¿infinitivo o forma verbal?)`, clave: v, grupo: v
+        });
+      }
+      for (const v of VERBOS) {
+        const forma = conjugar(v, azar(["presente", "pasado", "futuro", "imperfecto"]), Math.floor(Math.random() * 6));
+        lista.push({
+          tipo: "elegir", opciones: ["Infinitivo", "Forma verbal"], barajar: false, columnas: 2, correcta: "Forma verbal",
+          enunciado: `<div class="verbo">${forma}</div>`,
+          pista: `«${forma}» es una forma del verbo <b>${v}</b>: nos dice quién hace la acción.`,
+          resumen: `${forma} (¿infinitivo o forma verbal?)`, clave: forma, grupo: v
+        });
+      }
+      for (const [forma, v] of IRREGULARES) {
+        lista.push({
+          tipo: "elegir", opciones: ["Infinitivo", "Forma verbal"], barajar: false, columnas: 2, correcta: "Forma verbal",
+          enunciado: `<div class="verbo">${forma}</div>`,
+          pista: `«${forma}» es una forma del verbo <b>${v}</b>: nos dice quién hace la acción.`,
+          resumen: `${forma} (¿infinitivo o forma verbal?)`, clave: forma, grupo: v
+        });
+      }
+      return lista;
+    }
+  },
+  infinitivo: {
+    titulo: "¿Cuál es su infinitivo?", consigna: "Elige el nombre del verbo.",
+    generar: () => {
+      const pares = [...IRREGULARES];
+      for (const v of VERBOS) {
+        pares.push([conjugar(v, azar(["presente", "pasado", "futuro", "imperfecto"]), Math.floor(Math.random() * 6)), v]);
+      }
+      return pares.map(([forma, v]) => ({
+        tipo: "elegir", opciones: [v, ...distractores(v, TODOS_INFINITIVOS, 3)], columnas: 2, correcta: v,
+        enunciado: `<div class="verbo">${forma}</div>`,
+        pista: `«${forma}» es una forma del verbo <b>${v}</b>.`,
+        resumen: `${forma} (¿cuál es su infinitivo?)`, clave: forma, grupo: v
+      }));
+    }
+  },
+  concordancia: {
+    titulo: "¿Qué forma va?", consigna: "Elige la forma del verbo que va con quien hace la acción.",
+    generar: () => CONCORDANCIA.map(([frase, bien, mal, sujeto]) => ({
+      tipo: "elegir", opciones: [bien, mal], columnas: 2, correcta: bien,
+      enunciado: `<p class="frase">${frase.replace("___", '<span class="hueco">&nbsp;</span>')}</p>`,
+      pista: `¿Quién lo hace? «${sujeto}» → ${frase.replace("___", "<b>" + bien + "</b>")}`,
+      resumen: frase, clave: frase, grupo: frase
+    }))
+  },
+
+  // ---------- Onomatopeyas ----------
+  suena: {
+    titulo: "¿Qué suena así?", consigna: "¿Qué o quién hace este sonido?",
+    generar: () => SONIDOS.map((s) => {
+      const candidatos = SONIDOS.filter((x) => x.cat === s.cat && x !== s && !(s.evitar || []).includes(x.n));
+      const opciones = [s, ...barajar(candidatos).slice(0, 3)].map((x) => `${x.e} ${x.n}`);
+      return {
+        tipo: "elegir", opciones, columnas: 2, correcta: `${s.e} ${s.n}`,
+        enunciado: `<div class="verbo">«${s.o}»</div>`,
+        pista: `«${s.o}» es el sonido de ${s.n} ${s.e}.`,
+        resumen: `«${s.o}»`, clave: s.o, grupo: s.o
+      };
+    })
+  },
+  adivina: {
+    titulo: "Adivina, adivinanza…", consigna: "¿Qué animal es?",
+    generar: () => ADIVINANZAS.map(([texto, animal]) => ({
+      tipo: "elegir", opciones: [animal, ...distractores(animal, ADIVINANZAS.map((a) => a[1]), 3)], columnas: 2, correcta: animal,
+      enunciado: `<p class="frase">${texto}</p>`,
+      pista: `${texto} → <b>${animal}</b>`,
+      resumen: texto, clave: texto, grupo: animal
+    }))
+  },
+
+  // ---------- Describir un animal ----------
+  comida: {
+    titulo: "¿Qué come?", consigna: "¿Qué tipo de animal es según lo que come?",
+    generar: () => COMIDA.map(([e, nombre, cat, dato]) => ({
+      tipo: "elegir", opciones: ["Herbívoro", "Carnívoro", "Insectívoro", "Omnívoro"], barajar: false, columnas: 2,
+      correcta: mayuscula(cat),
+      enunciado: `<div class="emoji">${e}</div><div class="verbo">${nombre}</div>`,
+      pista: `${mayuscula(nombre)} ${dato}: es un animal <b>${cat}</b>.<br>Herbívoro: plantas · Carnívoro: carne · Insectívoro: insectos · Omnívoro: de todo.`,
+      resumen: `${nombre} (¿qué come?)`, clave: nombre + "-comida", grupo: nombre
+    }))
+  },
+  clase: {
+    titulo: "¿Qué animal es?", consigna: "¿Es un ave, un mamífero o un reptil?",
+    generar: () => CLASE.map(([e, nombre, cat, rasgo]) => ({
+      tipo: "elegir", opciones: ["Ave", "Mamífero", "Reptil"], barajar: false, columnas: 3, correcta: mayuscula(cat),
+      enunciado: `<div class="emoji">${e}</div><div class="verbo">${nombre}</div>`,
+      pista: `${mayuscula(nombre)} ${rasgo || RASGO[cat]}: es un <b>${cat}</b>.`,
+      resumen: `${nombre} (¿ave, mamífero o reptil?)`, clave: nombre + "-clase", grupo: nombre
+    }))
+  },
+  ficha: {
+    titulo: "Completa la ficha", consigna: "Elige la palabra que falta.",
+    generar: () => FICHA.map(([e, frase, bien, ...otras]) => ({
+      tipo: "elegir", opciones: [bien, ...otras], columnas: 3, correcta: bien,
+      enunciado: `<div class="emoji">${e}</div><p class="frase">${frase.replace("___", '<span class="hueco">&nbsp;</span>')}</p>`,
+      pista: frase.replace("___", "<b>" + bien + "</b>"),
+      resumen: frase, clave: frase, grupo: frase
+    }))
+  },
+  cria: {
+    titulo: "¿Cómo se llama la cría?", consigna: "Elige el nombre de la cría.",
+    generar: () => CRIAS.map(([e, de, cria]) => ({
+      tipo: "elegir", opciones: [cria, ...distractores(cria, CRIAS.map((c) => c[2]), 3)], columnas: 2, correcta: cria,
+      enunciado: `<div class="emoji">${e}</div><p class="frase">¿Cómo se llama la cría ${de}?</p>`,
+      pista: `La cría ${de} se llama <b>${cria}</b>.`,
+      resumen: `La cría ${de}`, clave: cria, grupo: cria
+    }))
+  },
+
+  // ---------- Partes del cuento ----------
+  parte: {
+    titulo: "¿Inicio, nudo o desenlace?", consigna: "Lee este trozo de cuento. ¿Qué parte es?",
+    generar: () => CUENTOS.flatMap(([titulo, partes]) => partes.map((t, i) => ({
+      tipo: "elegir", opciones: PARTES, barajar: false, columnas: 3, correcta: PARTES[i],
+      enunciado: `<p class="centro"><span class="etiqueta">${titulo}</span></p><div class="texto">${t}</div>`,
+      pista: QUE_ES_PARTE[PARTES[i]],
+      resumen: `«${recortar(t)}»`, clave: t, grupo: titulo
+    })))
+  },
+  formula: {
+    titulo: "¿Comienzo o final?", consigna: "¿Esta frase sirve para empezar o para terminar un cuento?",
+    generar: () => FORMULAS.map(([frase, cual]) => ({
+      tipo: "elegir", opciones: ["Comienzo", "Final"], barajar: false, columnas: 2, correcta: cual,
+      enunciado: `<p class="frase">«${frase}»</p>`,
+      pista: `«${frase}» sirve para ${cual === "Comienzo" ? "empezar" : "terminar"} un cuento.`,
+      resumen: `«${frase}»`, clave: frase, grupo: frase
+    }))
+  },
+  ordenar: {
+    titulo: "Ordena el cuento", consigna: "Toca los trozos en orden: primero el inicio, luego el nudo y al final el desenlace.",
+    generar: () => CUENTOS.map(([titulo, partes]) => ({
+      tipo: "ordenar", piezas: partes,
+      correcta: partes.map((t, i) => `${i + 1}. ${recortar(t, 28)}`).join(" · "),
+      enunciado: `<p class="centro"><span class="etiqueta">${titulo}</span></p>`,
+      pista: "", resumen: `Ordenar «${titulo}»`, clave: titulo + "-orden", grupo: titulo
+    }))
+  }
+};
+
+// =====================================================================
+// TEMAS
+// =====================================================================
+const CANTIDAD = { name: "cantidad", titulo: "¿Cuántas preguntas?", radio: true, items: [["10", "10", true], ["15", "15"], ["20", "20"]] };
+
+const TEMAS = [
+  {
+    id: "pyn", emoji: "🐸", titulo: "Persona y número", desc: "¿Quién hace la acción?",
+    grupos: [
+      { name: "tiempo", titulo: "¿Qué tiempos quieres practicar?", items: [["presente", "Presente <span class=\"ejemplo\">(canto)</span>", true], ["pasado", "Pasado <span class=\"ejemplo\">(canté)</span>"], ["futuro", "Futuro <span class=\"ejemplo\">(cantaré)</span>"]], aviso: "Elige al menos un tiempo." },
+      { name: "prueba", titulo: "¿Qué pruebas quieres jugar?", items: [["quien", "¿Quién lo hace?", true], ["pronombre", "¿Qué pronombre va?", true], ["forma", "¿Cómo se dice?", true]], aviso: "Elige al menos una prueba." },
+      CANTIDAD
+    ]
+  },
+  {
+    id: "verbo", emoji: "🏃", titulo: "El verbo", desc: "Infinitivo y formas verbales",
+    grupos: [
+      { name: "prueba", titulo: "¿Qué pruebas quieres jugar?", items: [["infoforma", "¿Infinitivo o forma verbal?", true], ["infinitivo", "¿Cuál es su infinitivo?", true], ["concordancia", "¿Qué forma va?", true]], aviso: "Elige al menos una prueba." },
+      CANTIDAD
+    ]
+  },
+  {
+    id: "onoma", emoji: "🔔", titulo: "Onomatopeyas", desc: "Palabras que imitan sonidos",
+    grupos: [
+      { name: "prueba", titulo: "¿Qué pruebas quieres jugar?", items: [["suena", "¿Qué suena así?", true], ["adivina", "Adivina, adivinanza…", true]], aviso: "Elige al menos una prueba." },
+      CANTIDAD
+    ]
+  },
+  {
+    id: "animales", emoji: "🦔", titulo: "Describir un animal", desc: "¿Cómo es? ¿Qué come?",
+    grupos: [
+      { name: "prueba", titulo: "¿Qué pruebas quieres jugar?", items: [["comida", "¿Qué come?", true], ["clase", "¿Qué animal es?", true], ["ficha", "Completa la ficha", true], ["cria", "¿Cómo se llama la cría?", true]], aviso: "Elige al menos una prueba." },
+      CANTIDAD
+    ]
+  },
+  {
+    id: "cuento", emoji: "📖", titulo: "Partes del cuento", desc: "Inicio, nudo y desenlace",
+    grupos: [
+      { name: "prueba", titulo: "¿Qué pruebas quieres jugar?", items: [["parte", "¿Inicio, nudo o desenlace?", true], ["formula", "¿Comienzo o final?", true], ["ordenar", "Ordena el cuento", true]], aviso: "Elige al menos una prueba." },
+      CANTIDAD
+    ]
+  },
+  {
+    id: "lectura", emoji: "🔎", titulo: "Comprensión lectora", desc: "Lee y responde",
+    grupos: [
+      { name: "texto", titulo: "¿Qué texto quieres leer?", radio: true, items: LECTURAS.map((l, i) => [l.id, l.titulo, i === 0]) }
+    ]
+  }
+];
+
+// =====================================================================
+// MENÚ Y AJUSTES
+// =====================================================================
+let tema, ajustes, preguntas, actual, aciertos, fallos, respondida, temporizador;
+
+function pintarMenu() {
+  const menu = $("menu");
+  for (const t of TEMAS) {
+    const b = document.createElement("button");
+    b.className = "tema";
+    b.innerHTML = `<span class="icono">${t.emoji}</span><b>${t.titulo}</b><span class="desc">${t.desc}</span>`;
+    b.addEventListener("click", () => abrirTema(t));
+    menu.appendChild(b);
+  }
+}
+
+function abrirTema(t) {
+  tema = t;
+  $("titulo-tema").textContent = `${t.emoji} ${t.titulo}`;
+  $("desc-tema").textContent = t.desc;
+  $("aviso-inicio").textContent = "";
+  const cont = $("ajustes");
+  cont.innerHTML = "";
+  t.grupos.forEach((g, n) => {
+    const tarjeta = document.createElement("div");
+    tarjeta.className = "tarjeta";
+    const tipo = g.radio ? "radio" : "checkbox";
+    tarjeta.innerHTML = `<h2>${n + 1}. ${g.titulo}</h2><div class="opciones">` +
+      g.items.map(([v, label, def]) =>
+        `<label class="casilla"><input type="${tipo}" name="${g.name}" value="${v}"${def ? " checked" : ""}> ${label}</label>`
+      ).join("") + "</div>";
+    cont.appendChild(tarjeta);
+  });
+  cargarAjustes();
+  mostrar("pantalla-inicio");
+}
+
+function leerAjustes() {
+  const a = {};
+  for (const g of tema.grupos) {
+    const marcados = [...document.querySelectorAll(`#ajustes input[name="${g.name}"]:checked`)].map((i) => i.value);
+    a[g.name] = g.radio ? marcados[0] : marcados;
+  }
+  if (a.cantidad) a.cantidad = Number(a.cantidad);
+  return a;
+}
+
+function guardarAjustes() {
+  try { localStorage.setItem("cuaderno-lengua-" + tema.id, JSON.stringify(ajustes)); } catch (e) {}
+}
+
+function cargarAjustes() {
+  let a = null;
+  try { a = JSON.parse(localStorage.getItem("cuaderno-lengua-" + tema.id)); } catch (e) {}
+  if (!a) return;
+  for (const g of tema.grupos) {
+    if (a[g.name] === undefined) continue;
+    const valores = [].concat(a[g.name]).map(String);
+    document.querySelectorAll(`#ajustes input[name="${g.name}"]`).forEach((i) => (i.checked = valores.includes(i.value)));
+  }
+}
+
+// =====================================================================
+// PARTIDA
+// =====================================================================
+function generarPartida() {
+  if (tema.id === "lectura") {
+    const lectura = LECTURAS.find((l) => l.id === ajustes.texto);
+    return lectura.preguntas.map(([pregunta, opciones], i) => ({
+      tipo: "elegir", opciones, columnas: 1, correcta: opciones[0],
+      titulo: lectura.titulo, consigna: "Lee el texto y responde.",
+      enunciado: `<div class="texto ${lectura.clase}">${lectura.html}</div><p class="pregunta">${i + 1}. ${pregunta}</p>`,
+      pista: "Vuelve a leer el texto con calma para encontrar la respuesta.",
+      resumen: pregunta
+    }));
+  }
+
+  const pools = ajustes.prueba.map((id) => ({
+    items: barajar(PRUEBAS[id].generar(ajustes)).map((q) => ({ titulo: PRUEBAS[id].titulo, consigna: PRUEBAS[id].consigna, ...q }))
+  }));
+  // Reparte las pruebas por turnos, sin repetir preguntas ni el mismo verbo o animal seguido
+  const elegidas = [];
+  const usadas = new Set();
+  let ultimoGrupo = null;
+  let turno = [];
+  while (elegidas.length < ajustes.cantidad) {
+    if (!turno.length) turno = barajar(pools.filter((p) => p.items.length));
+    if (!turno.length) break;
+    const pool = turno.shift();
+    let i = pool.items.findIndex((q) => !usadas.has(q.clave) && q.grupo !== ultimoGrupo);
+    if (i < 0) i = pool.items.findIndex((q) => !usadas.has(q.clave));
+    if (i < 0) { pool.items = []; continue; }
+    const [q] = pool.items.splice(i, 1);
+    usadas.add(q.clave);
+    ultimoGrupo = q.grupo;
+    elegidas.push(q);
+  }
+  return elegidas;
+}
+
+function empezar() {
+  ajustes = leerAjustes();
+  for (const g of tema.grupos) {
+    if (!g.radio && !ajustes[g.name].length) { $("aviso-inicio").textContent = g.aviso; return; }
+  }
+  $("aviso-inicio").textContent = "";
+  guardarAjustes();
+
+  preguntas = generarPartida();
+  actual = 0;
+  aciertos = 0;
+  fallos = [];
+  mostrar("pantalla-juego");
+  pintarPregunta();
+}
+
+function pintarPregunta() {
+  const q = preguntas[actual];
+  respondida = false;
+  $("contador").textContent = `Pregunta ${actual + 1} de ${preguntas.length}`;
+  $("aciertos").textContent = `✔ ${aciertos}`;
+  $("progreso").style.width = (actual / preguntas.length) * 100 + "%";
+  $("tipo").textContent = q.titulo;
+  $("consigna").textContent = q.consigna;
+  $("feedback").className = "feedback";
+  $("feedback").innerHTML = "";
+  $("siguiente").style.display = "none";
+  $("enunciado").innerHTML = q.enunciado;
+  const respuestas = $("respuestas");
+  respuestas.innerHTML = "";
+  window.scrollTo(0, 0);
+
+  if (q.tipo === "quien") pintarQuien(q, respuestas);
+  if (q.tipo === "elegir") pintarElegir(q, respuestas);
+  if (q.tipo === "ordenar") pintarOrdenar(q, respuestas);
+}
+
+function pintarElegir(q, cont) {
+  const opciones = q.barajar === false ? q.opciones : barajar(q.opciones);
+  const f = document.createElement("div");
+  f.className = "botones grupo " + ["", "uno", "dos", "tres"][q.columnas || 2];
+  const botones = opciones.map((t, i) => crearBoton(t, () => {
+    if (respondida) return;
+    marcar(botones, i, opciones.indexOf(q.correcta));
+    terminar(t === q.correcta, q.correcta, t, q);
+  }));
+  botones.forEach((b) => f.appendChild(b));
+  cont.appendChild(f);
+}
+
+function pintarQuien(q, cont) {
+  let persona = null, numero = null;
+  const grupo = (titulo, clase, etiquetas, alElegir) => {
+    const g = document.createElement("div");
+    g.className = "grupo";
+    g.innerHTML = `<div class="grupo-titulo">${titulo}</div>`;
+    const f = document.createElement("div");
+    f.className = "botones " + clase;
+    const botones = etiquetas.map((t, i) => crearBoton(t, (b) => {
+      if (respondida) return;
+      botones.forEach((x) => x.classList.toggle("elegido", x === b));
+      alElegir(i);
+    }));
+    botones.forEach((b) => f.appendChild(b));
+    g.appendChild(f);
+    cont.appendChild(g);
+    return botones;
+  };
+  const bPersona = grupo("Persona", "tres", PERSONA.map((t) => t + " persona"), (i) => { persona = i; comprobar(); });
+  const bNumero = grupo("Número", "dos", NUMERO.map(mayuscula), (i) => { numero = i; comprobar(); });
+
+  function comprobar() {
+    if (persona === null || numero === null) return;
+    const pBien = q.p % 3, nBien = q.p < 3 ? 0 : 1;
+    marcar(bPersona, persona, pBien);
+    marcar(bNumero, numero, nBien);
+    terminar(persona === pBien && numero === nBien, q.correcta, PERSONA[persona] + " persona del " + NUMERO[numero], q);
+  }
+}
+
+function pintarOrdenar(q, cont) {
+  const orden = barajar(q.piezas.map((t, i) => i));
+  const elegidos = [];
+  const f = document.createElement("div");
+  f.className = "botones grupo uno";
+  const botones = orden.map((idx) => {
+    const b = document.createElement("button");
+    b.className = "resp";
+    b.innerHTML = `<span class="num" style="display:none"></span>${q.piezas[idx]}`;
+    b.addEventListener("click", () => {
+      if (respondida || elegidos.includes(idx)) return;
+      elegidos.push(idx);
+      const num = b.querySelector(".num");
+      num.textContent = elegidos.length;
+      num.style.display = "inline-flex";
+      b.classList.add("elegido");
+      if (elegidos.length === q.piezas.length) comprobar();
+    });
+    f.appendChild(b);
+    return b;
+  });
+  const borrar = document.createElement("button");
+  borrar.className = "btn-suave";
+  borrar.textContent = "↺ Empezar de nuevo";
+  borrar.style.marginTop = "10px";
+  borrar.addEventListener("click", () => {
+    if (respondida) return;
+    elegidos.length = 0;
+    botones.forEach((b) => {
+      b.classList.remove("elegido");
+      b.querySelector(".num").style.display = "none";
+    });
+  });
+  cont.append(f, borrar);
+
+  function comprobar() {
+    borrar.style.display = "none";
+    const bien = elegidos.every((idx, pos) => idx === pos);
+    botones.forEach((b, i) => {
+      b.disabled = true;
+      b.classList.remove("elegido");
+      b.classList.add(elegidos.indexOf(orden[i]) === orden[i] ? "bien" : "mal");
+    });
+    q.pista = "<ol>" + q.piezas.map((t, i) => `<li><b>${PARTES[i]}:</b> ${t}</li>`).join("") + "</ol>";
+    terminar(bien, q.correcta, "otro orden", q);
+  }
+}
+
+function marcar(botones, elegido, correcto) {
+  botones.forEach((b, i) => {
+    b.disabled = true;
+    b.classList.remove("elegido");
+    if (i === correcto) b.classList.add("bien");
+    else if (i === elegido) b.classList.add("mal");
+  });
+}
+
+const FELICITACIONES = ["¡Muy bien! 🎉", "¡Genial! ⭐", "¡Correcto! 👏", "¡Eso es! 🐸", "¡Fenomenal! 🌟"];
+
+function terminar(bien, correcta, elegida, q) {
+  respondida = true;
+  const fb = $("feedback");
+  if (bien) {
+    aciertos++;
+    $("aciertos").textContent = `✔ ${aciertos}`;
+    fb.className = "feedback bien";
+    fb.textContent = azar(FELICITACIONES);
+    temporizador = setTimeout(siguiente, 1300);
+  } else {
+    fallos.push({ q, elegida, correcta });
+    fb.className = "feedback mal";
+    fb.innerHTML = q.tipo === "ordenar"
+      ? `¡Casi! Este es el orden correcto:${q.pista}`
+      : `¡Casi! La respuesta era <b>${correcta}</b>.<span class="pista">${q.pista}</span>`;
+    $("siguiente").style.display = "block";
+  }
+  fb.scrollIntoView({ block: "nearest", behavior: "smooth" });
+}
+
+function siguiente() {
+  clearTimeout(temporizador);
+  actual++;
+  if (actual < preguntas.length) pintarPregunta();
+  else pintarFinal();
+}
+
+function pintarFinal() {
+  const total = preguntas.length;
+  const porcentaje = aciertos / total;
+  const estrellas = porcentaje >= 0.9 ? 3 : porcentaje >= 0.7 ? 2 : porcentaje >= 0.5 ? 1 : 0;
+  $("estrellas").textContent = "⭐".repeat(estrellas) + "☆".repeat(3 - estrellas);
+  $("nota").textContent = `${aciertos} de ${total}`;
+  $("mensaje").textContent = [
+    "¡Sigue practicando, que tú puedes!",
+    "¡Vas bien! Repasa los fallos y vuelve a intentarlo.",
+    "¡Muy bien hecho!",
+    "¡Perfecto! ¡Lo has bordado! 🏆"
+  ][aciertos === total ? 3 : estrellas];
+
+  const lista = $("lista-fallos");
+  lista.innerHTML = "";
+  $("tarjeta-fallos").classList.toggle("oculto", fallos.length === 0);
+  for (const { q, elegida, correcta } of fallos) {
+    const li = document.createElement("li");
+    li.innerHTML = `<div>${q.resumen}</div><div>Pusiste <s>${elegida}</s> → era <b>${correcta}</b></div>`;
+    lista.appendChild(li);
+  }
+  $("progreso").style.width = "100%";
+  mostrar("pantalla-final");
+}
+
+function salirAlMenu() {
+  clearTimeout(temporizador);
+  mostrar("pantalla-menu");
+}
+
+// =====================================================================
+// ARRANQUE
+// =====================================================================
+pintarMenu();
+$("empezar").addEventListener("click", empezar);
+$("siguiente").addEventListener("click", siguiente);
+$("otra-vez").addEventListener("click", empezar);
+$("cambiar").addEventListener("click", () => abrirTema(tema));
+$("al-menu").addEventListener("click", salirAlMenu);
+$("volver-menu").addEventListener("click", salirAlMenu);
+$("salir").addEventListener("click", salirAlMenu);
+</script>
+</body>
+</html>

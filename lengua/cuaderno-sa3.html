@@ -1,0 +1,1264 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cuaderno SA3</title>
+<style>
+  :root {
+    --fondo: #f3faec;
+    --tarjeta: #ffffff;
+    --texto: #2b2d42;
+    --suave: #6c6f85;
+    --primario: #2f9e44;
+    --primario-osc: #237a33;
+    --acierto: #2a9d4f;
+    --acierto-fondo: #e3f7e9;
+    --fallo: #d62839;
+    --fallo-fondo: #fde4e6;
+    --elegido: #ffbe0b;
+    --borde: #e0e6d8;
+    --radio: 18px;
+    --azul: #9fc5e8;
+    --verde: #a9d18e;
+    --naranja: #f6a04d;
+    --amarillo: #ffd966;
+    --salmon: #f9cbad;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--fondo);
+    color: var(--texto);
+    font-family: "Segoe UI Rounded", "Nunito", "Segoe UI", system-ui, sans-serif;
+    font-size: 20px;
+    display: flex;
+    justify-content: center;
+    padding: 16px;
+  }
+  main { width: 100%; max-width: 720px; }
+  h1 { font-size: 1.7em; margin: 8px 0 4px; text-align: center; }
+  .subtitulo { text-align: center; color: var(--suave); margin: 0 0 20px; }
+  .tarjeta {
+    background: var(--tarjeta);
+    border-radius: var(--radio);
+    box-shadow: 0 4px 0 var(--borde);
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+  .tarjeta h2 { font-size: 1.05em; margin: 0 0 12px; }
+  .opciones { display: flex; flex-wrap: wrap; gap: 10px; }
+  .casilla {
+    display: flex; align-items: center; gap: 8px;
+    border: 3px solid var(--borde);
+    border-radius: 14px;
+    padding: 10px 16px;
+    cursor: pointer;
+    user-select: none;
+    background: #fff;
+  }
+  .casilla:has(input:checked) { border-color: var(--primario); background: #e8f6e8; }
+  .casilla input { width: 22px; height: 22px; accent-color: var(--primario); flex: none; }
+  button {
+    font: inherit;
+    border: none;
+    border-radius: 16px;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .btn-grande {
+    display: block;
+    width: 100%;
+    padding: 18px;
+    font-size: 1.2em;
+    font-weight: 700;
+    background: var(--primario);
+    color: #fff;
+    box-shadow: 0 5px 0 var(--primario-osc);
+  }
+  .btn-grande:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--primario-osc); }
+  .btn-suave {
+    padding: 10px 18px;
+    background: #fff;
+    color: var(--texto);
+    border: 3px solid var(--borde);
+    font-size: .9em;
+    font-weight: 700;
+  }
+  .aviso { color: var(--fallo); text-align: center; min-height: 1.4em; margin: 8px 0 0; font-size: .9em; }
+  .cabecera { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+  .cabecera h1 { margin: 0; font-size: 1.4em; text-align: center; }
+  .cabecera .btn-suave { white-space: nowrap; }
+  @media (max-width: 480px) { .cabecera h1 { font-size: 1.1em; } .cabecera > span { display: none; } }
+
+  /* Menú */
+  .menu { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+  .tema {
+    text-align: left;
+    background: var(--tarjeta);
+    color: var(--texto);
+    padding: 18px;
+    box-shadow: 0 4px 0 var(--borde);
+    border: 3px solid transparent;
+  }
+  .tema:hover { border-color: var(--primario); }
+  .tema:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--borde); }
+  .tema .icono { font-size: 2.2em; display: block; }
+  .tema b { display: block; font-size: 1.05em; margin: 6px 0 2px; }
+  .tema span.desc { color: var(--suave); font-size: .8em; }
+
+  /* Juego */
+  .barra { height: 14px; background: var(--borde); border-radius: 10px; overflow: hidden; margin: 4px 0 6px; }
+  .barra > div { height: 100%; width: 0; background: var(--elegido); transition: width .3s; }
+  .marcador { display: flex; justify-content: space-between; align-items: center; color: var(--suave); font-size: .85em; margin-bottom: 12px; }
+  .tipo { text-align: center; font-weight: 700; color: var(--primario-osc); margin: 0 0 6px; }
+  .consigna { text-align: center; color: var(--suave); margin: 0 0 14px; font-size: .9em; }
+  .verbo { text-align: center; font-size: 2.4em; font-weight: 800; margin: 6px 0 4px; word-break: break-word; }
+  .emoji { text-align: center; font-size: 3em; line-height: 1.2; letter-spacing: 4px; }
+  .frase { text-align: center; font-size: 1.3em; font-weight: 700; margin: 10px 0; line-height: 1.5; }
+  .hueco { display: inline-block; min-width: 3.5em; border-bottom: 4px solid var(--elegido); }
+  .marca { background: #fff4d1; border-radius: 6px; padding: 0 6px; }
+  .pie { text-align: center; color: var(--suave); font-size: .85em; margin: 0; }
+  .etiqueta {
+    display: inline-block;
+    background: #f1ecff; color: #5a3fc0;
+    border-radius: 999px; padding: 3px 14px; font-size: .8em; font-weight: 700;
+  }
+  .centro { text-align: center; }
+  .grupo { margin-top: 16px; }
+  .botones { display: grid; gap: 10px; }
+  .botones.uno { grid-template-columns: 1fr; }
+  .botones.dos { grid-template-columns: repeat(2, 1fr); }
+  .botones.tres { grid-template-columns: repeat(3, 1fr); }
+  .resp {
+    padding: 16px 10px;
+    font-size: 1.05em;
+    font-weight: 700;
+    background: #fff;
+    color: var(--texto);
+    border: 3px solid var(--borde);
+    box-shadow: 0 4px 0 var(--borde);
+    min-height: 64px;
+  }
+  .botones.uno .resp { text-align: left; font-weight: 600; font-size: .95em; padding: 14px 16px; }
+  .resp:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--borde); }
+  .resp.elegido { border-color: var(--elegido); background: #fff4d1; }
+  .resp.bien { border-color: var(--acierto); background: var(--acierto-fondo); color: var(--acierto); }
+  .resp.mal { border-color: var(--fallo); background: var(--fallo-fondo); color: var(--fallo); }
+  .resp:disabled { cursor: default; }
+  .num {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 1.6em; height: 1.6em; border-radius: 50%;
+    background: var(--elegido); color: var(--texto);
+    font-weight: 800; margin-right: 8px; vertical-align: middle;
+  }
+  .feedback {
+    margin-top: 16px; padding: 14px 16px; border-radius: 14px;
+    text-align: center; font-size: 1em; display: none;
+  }
+  .feedback.bien { display: block; background: var(--acierto-fondo); color: var(--acierto); font-weight: 700; }
+  .feedback.mal { display: block; background: var(--fallo-fondo); color: var(--texto); }
+  .feedback .pista { display: block; margin-top: 6px; font-size: .9em; color: var(--suave); }
+  .feedback ol { text-align: left; margin: 8px 0 0; padding-left: 1.4em; font-size: .9em; }
+  #siguiente { margin-top: 14px; display: none; }
+
+  /* Dibujo de posiciones */
+  .rejilla {
+    display: grid; grid-template-columns: repeat(3, 72px); grid-template-rows: repeat(3, 72px);
+    justify-content: center; gap: 4px; margin: 8px auto;
+  }
+  .rejilla div { display: flex; align-items: center; justify-content: center; font-size: 46px; }
+  .rejilla .ref { background: #f1f7ea; border-radius: 14px; }
+
+  /* Paisajes */
+  .paisaje { background: linear-gradient(#e3f2fd, #f1f8e9); border-radius: 16px; padding: 12px; margin-bottom: 6px; }
+
+  /* Final */
+  .estrellas { text-align: center; font-size: 3em; letter-spacing: 6px; margin: 4px 0; }
+  .nota-final { text-align: center; font-size: 2em; font-weight: 800; margin: 0; }
+  .mensaje { text-align: center; color: var(--suave); margin: 4px 0 0; }
+  .fallos { list-style: none; padding: 0; margin: 0; }
+  .fallos li { padding: 10px 0; border-bottom: 1px solid var(--borde); font-size: .9em; }
+  .fallos li:last-child { border-bottom: none; }
+  .fallos b { color: var(--acierto); }
+  .fallos s { color: var(--fallo); }
+  .acciones { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 12px; }
+  .oculto { display: none !important; }
+
+  /* Taller */
+  .paso-titulo { font-size: 1.25em; font-weight: 800; margin: 0 0 6px; padding: 8px 14px; border-radius: 12px; display: inline-block; }
+  .ayuda { color: var(--suave); font-size: .9em; margin: 6px 0 12px; }
+  .ideas { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .idea {
+    padding: 6px 12px; font-size: .85em; font-weight: 600;
+    background: #f1f7ea; color: var(--texto); border: 2px solid var(--borde); border-radius: 999px;
+  }
+  .idea:active { transform: translateY(1px); }
+  textarea, input[type="text"] {
+    width: 100%; font: inherit; font-size: 1.05em; line-height: 1.5;
+    border: 3px solid var(--borde); border-radius: 14px; padding: 12px 14px; background: #fffdf6; color: var(--texto);
+  }
+  textarea { min-height: 140px; resize: vertical; }
+  textarea:focus, input[type="text"]:focus { outline: none; border-color: var(--primario); }
+  .navegacion { display: flex; gap: 10px; margin-top: 14px; }
+  .navegacion .btn-grande { flex: 1; }
+  .puntos { display: flex; justify-content: center; gap: 6px; margin-bottom: 12px; }
+  .puntos span { width: 12px; height: 12px; border-radius: 50%; background: var(--borde); }
+  .puntos span.hecho { background: var(--primario); }
+  .puntos span.actual { background: var(--elegido); }
+  #texto-final h2 { text-align: center; margin: 0 0 12px; }
+  #texto-final p { margin: 0 0 10px; padding: 6px 12px; border-left: 8px solid var(--borde); line-height: 1.6; white-space: pre-wrap; }
+  .revision { list-style: none; padding: 0; margin: 0; font-size: .9em; }
+  .revision li { padding: 6px 0; }
+  .leyenda { display: flex; flex-wrap: wrap; gap: 8px; font-size: .75em; margin-bottom: 12px; }
+  .leyenda span { padding: 2px 10px; border-radius: 999px; }
+
+  @media (max-width: 480px) {
+    body { font-size: 18px; }
+    .verbo { font-size: 2em; }
+    .botones.tres { grid-template-columns: 1fr 1fr; }
+    .menu { grid-template-columns: 1fr; }
+    .rejilla { grid-template-columns: repeat(3, 60px); grid-template-rows: repeat(3, 60px); }
+    .rejilla div { font-size: 38px; }
+  }
+  @media print {
+    body { background: #fff; padding: 0; }
+    body * { visibility: hidden; }
+    #texto-final, #texto-final * { visibility: visible; }
+    #texto-final { position: absolute; top: 0; left: 0; width: 100%; box-shadow: none; }
+  }
+</style>
+<style>.up-link{display:inline-flex;align-items:center;min-height:44px;padding:2px 0;font:700 16px/1.2 system-ui,sans-serif;color:inherit;opacity:.75;text-decoration:none}.up-link:hover{opacity:1}</style>
+</head>
+<body>
+<main>
+  <a class="up-link" href="./">← Lengua</a>
+
+  <!-- MENÚ -->
+  <section id="pantalla-menu">
+    <h1>🌱 Cuaderno SA3</h1>
+    <p class="subtitulo">Por un futuro verde · Elige un tema</p>
+    <div class="menu" id="menu"></div>
+  </section>
+
+  <!-- OPCIONES DEL TEMA -->
+  <section id="pantalla-inicio" class="oculto">
+    <div class="cabecera">
+      <button class="btn-suave" id="volver-menu">← Menú</button>
+      <h1 id="titulo-tema"></h1>
+      <span style="width:80px"></span>
+    </div>
+    <p class="subtitulo" id="desc-tema"></p>
+    <div id="ajustes"></div>
+    <button class="btn-grande" id="empezar">¡Empezar! ▶</button>
+    <p class="aviso" id="aviso-inicio"></p>
+  </section>
+
+  <!-- JUEGO -->
+  <section id="pantalla-juego" class="oculto">
+    <div class="barra"><div id="progreso"></div></div>
+    <div class="marcador">
+      <span id="contador">Pregunta 1 de 10</span>
+      <span id="aciertos">✔ 0</span>
+      <button class="btn-suave" id="salir" style="padding:4px 12px">✕ Salir</button>
+    </div>
+    <div class="tarjeta">
+      <p class="tipo" id="tipo"></p>
+      <p class="consigna" id="consigna"></p>
+      <div id="enunciado"></div>
+      <div id="respuestas"></div>
+      <div class="feedback" id="feedback"></div>
+      <button class="btn-grande" id="siguiente">Siguiente ➜</button>
+    </div>
+  </section>
+
+  <!-- FINAL -->
+  <section id="pantalla-final" class="oculto">
+    <h1>¡Juego terminado!</h1>
+    <div class="tarjeta">
+      <div class="estrellas" id="estrellas"></div>
+      <p class="nota-final" id="nota"></p>
+      <p class="mensaje" id="mensaje"></p>
+    </div>
+    <div class="tarjeta" id="tarjeta-fallos">
+      <h2>Para repasar</h2>
+      <ul class="fallos" id="lista-fallos"></ul>
+    </div>
+    <button class="btn-grande" id="otra-vez">Jugar otra vez 🔄</button>
+    <div class="acciones">
+      <button class="btn-suave" id="cambiar">Cambiar opciones</button>
+      <button class="btn-suave" id="al-menu">Volver al menú</button>
+    </div>
+  </section>
+
+  <!-- TALLER DE ESCRITURA -->
+  <section id="pantalla-taller" class="oculto">
+    <div class="cabecera">
+      <button class="btn-suave" id="taller-salir">← Menú</button>
+      <h1 id="taller-titulo"></h1>
+      <span style="width:80px"></span>
+    </div>
+    <div class="puntos" id="taller-puntos"></div>
+    <div class="tarjeta" id="taller-paso"></div>
+    <div id="taller-final" class="oculto">
+      <div class="tarjeta" id="texto-final"></div>
+      <div class="tarjeta">
+        <h2>Revisa tu texto</h2>
+        <ul class="revision" id="revision"></ul>
+      </div>
+      <button class="btn-grande" id="imprimir">🖨️ Imprimir mi texto</button>
+      <div class="acciones">
+        <button class="btn-suave" id="seguir-editando">✏️ Seguir escribiendo</button>
+        <button class="btn-suave" id="borrar-taller">🗑️ Empezar uno nuevo</button>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<script>
+// =====================================================================
+// DATOS · Nivel: 1 Fácil, 2 Medio, 3 Reto
+// =====================================================================
+const TIEMPOS = ["pasado", "presente", "futuro"];
+
+// ---------- ¿Cuándo pasa? [frase, verbo, tiempo, nivel] ----------
+const CUANDO = [
+  ["Ayer jugué en el parque.", "jugué", "pasado", 1],
+  ["Hoy como macarrones.", "como", "presente", 1],
+  ["Mañana visitaré a mi abuela.", "visitaré", "futuro", 1],
+  ["La semana pasada pinté un dibujo.", "pinté", "pasado", 1],
+  ["Ahora escucho música.", "escucho", "presente", 1],
+  ["El sábado que viene nadaré en la piscina.", "nadaré", "futuro", 1],
+  ["Anoche cené pescado.", "cené", "pasado", 1],
+  ["Ahora mismo mi gato descansa en el sofá.", "descansa", "presente", 1],
+  ["Pasado mañana estudiaremos los animales.", "estudiaremos", "futuro", 1],
+  ["Ayer mi hermano bailó en la fiesta.", "bailó", "pasado", 1],
+  ["Hoy mis amigos saltan a la comba.", "saltan", "presente", 1],
+  ["Mañana lavaré la bici.", "lavaré", "futuro", 1],
+
+  ["Lucía pintó un árbol precioso.", "pintó", "pasado", 2],
+  ["Los pájaros cantan en la ventana.", "cantan", "presente", 2],
+  ["Mi padre cocinará una paella.", "cocinará", "futuro", 2],
+  ["Vosotros bebéis mucha agua.", "bebéis", "presente", 2],
+  ["Tú escribiste una carta muy bonita.", "escribiste", "pasado", 2],
+  ["Ellas correrán en la carrera del cole.", "correrán", "futuro", 2],
+  ["El perro ladra a los gatos.", "ladra", "presente", 2],
+  ["Nosotros aprenderemos a dividir.", "aprenderemos", "futuro", 2],
+  ["Mis primos vivieron en Sevilla.", "vivieron", "pasado", 2],
+  ["Yo leo un cuento cada noche.", "leo", "presente", 2],
+  ["Pablo subió a la montaña.", "subió", "pasado", 2],
+  ["Las ranas saltarán al estanque.", "saltarán", "futuro", 2],
+
+  ["Hace un año me hacía un lío con las restas.", "hacía", "pasado", 3],
+  ["El próximo curso tendré un profesor nuevo.", "tendré", "futuro", 3],
+  ["Ayer fui a casa de mis abuelos.", "fui", "pasado", 3],
+  ["Mañana haré los deberes temprano.", "haré", "futuro", 3],
+  ["De bebé, tenía un osito de peluche.", "tenía", "pasado", 3],
+  ["Este curso me sé las tablas de memoria.", "sé", "presente", 3],
+  ["Mis amigos vinieron a mi cumpleaños.", "vinieron", "pasado", 3],
+  ["Algún día podré viajar a la Luna.", "podré", "futuro", 3],
+  ["En este momento estoy en clase.", "estoy", "presente", 3],
+  ["La tormenta de anoche hizo mucho ruido.", "hizo", "pasado", 3],
+  ["Dentro de un rato saldremos al recreo.", "saldremos", "futuro", 3],
+  ["Siempre digo la verdad.", "digo", "presente", 3],
+  ["Antes había un río junto a mi pueblo.", "había", "pasado", 3]
+];
+
+// ---------- Completa la frase [frase, pasado, presente, futuro, tiempo correcto, nivel] ----------
+const COMPLETA = [
+  ["Ayer ___ con mi perro.", "jugué", "juego", "jugaré", "pasado", 1],
+  ["Hoy ___ una manzana.", "comí", "como", "comeré", "presente", 1],
+  ["Mañana ___ en la piscina.", "nadé", "nado", "nadaré", "futuro", 1],
+  ["Ahora ___ un dibujo.", "pinté", "pinto", "pintaré", "presente", 1],
+  ["La semana pasada ___ un cuento.", "leí", "leo", "leeré", "pasado", 1],
+  ["El lunes que viene ___ a mi abuela.", "visité", "visito", "visitaré", "futuro", 1],
+  ["Anoche ___ una pizza.", "cené", "ceno", "cenaré", "pasado", 1],
+  ["Ahora mismo ___ la tele.", "miré", "miro", "miraré", "presente", 1],
+  ["Mañana ___ mi habitación.", "ordené", "ordeno", "ordenaré", "futuro", 1],
+  ["Ayer mi madre ___ un bizcocho.", "preparó", "prepara", "preparará", "pasado", 1],
+
+  ["Hoy vosotros ___ en el patio.", "jugasteis", "jugáis", "jugaréis", "presente", 2],
+  ["Ayer Marta y Leo ___ una canción.", "cantaron", "cantan", "cantarán", "pasado", 2],
+  ["Mañana nosotros ___ fruta en el recreo.", "comimos", "comemos", "comeremos", "futuro", 2],
+  ["La semana pasada tú ___ una carta.", "escribiste", "escribes", "escribirás", "pasado", 2],
+  ["Ahora los niños ___ a la comba.", "saltaron", "saltan", "saltarán", "presente", 2],
+  ["El año que viene mi hermana ___ en otro colegio.", "estudió", "estudia", "estudiará", "futuro", 2],
+  ["Ayer vosotras ___ muy rápido.", "corristeis", "corréis", "correréis", "pasado", 2],
+  ["Ahora mismo el bebé ___ leche.", "bebió", "bebe", "beberá", "presente", 2],
+  ["Dentro de un rato ellos ___ la puerta.", "abrieron", "abren", "abrirán", "futuro", 2],
+  ["En este momento tú ___ un regalo.", "recibiste", "recibes", "recibirás", "presente", 2],
+
+  ["Ayer (yo) ___ a casa de mis abuelos.", "fui", "voy", "iré", "pasado", 3],
+  ["Mañana (yo) ___ los deberes temprano.", "hice", "hago", "haré", "futuro", 3],
+  ["Ahora (yo) ___ mucha hambre.", "tuve", "tengo", "tendré", "presente", 3],
+  ["La semana pasada (yo) ___ un erizo en el parque.", "vi", "veo", "veré", "pasado", 3],
+  ["El próximo verano (nosotros) ___ a la playa.", "fuimos", "vamos", "iremos", "futuro", 3],
+  ["Ahora mismo (yo) ___ en clase.", "estuve", "estoy", "estaré", "presente", 3],
+  ["Anoche (yo) ___ muy bien.", "dormí", "duermo", "dormiré", "pasado", 3],
+  ["Dentro de unos años (yo) ___ conducir.", "pude", "puedo", "podré", "futuro", 3],
+  ["Ayer mis tíos ___ a cenar.", "vinieron", "vienen", "vendrán", "pasado", 3],
+  ["Ahora (tú) ___ tu nombre en el cuaderno.", "pusiste", "pones", "pondrás", "presente", 3],
+  ["El mes que viene (nosotros) ___ un huerto en el cole.", "hicimos", "hacemos", "haremos", "futuro", 3]
+];
+
+// ---------- Cambia el tiempo [frase con {}, pasado, presente, futuro, tiempo de la frase, tiempo pedido, nivel] ----------
+const CAMBIA = [
+  ["Yo {} un helado.", "comí", "como", "comeré", "presente", "futuro", 1],
+  ["Laura {} con su gato.", "jugó", "juega", "jugará", "pasado", "presente", 1],
+  ["Mi padre {} la cena.", "preparó", "prepara", "preparará", "futuro", "pasado", 1],
+  ["Yo {} una canción.", "canté", "canto", "cantaré", "presente", "pasado", 1],
+  ["El niño {} un barco.", "dibujó", "dibuja", "dibujará", "pasado", "futuro", 1],
+  ["Manuel {} las manos.", "se lavó", "se lava", "se lavará", "presente", "pasado", 1],
+  ["Yo {} un libro.", "leí", "leo", "leeré", "futuro", "presente", 1],
+  ["Mi hermana {} la ventana.", "abrió", "abre", "abrirá", "presente", "futuro", 1],
+  ["El gato {} leche.", "bebió", "bebe", "beberá", "pasado", "presente", 1],
+  ["Yo {} por el parque.", "corrí", "corro", "correré", "futuro", "pasado", 1],
+
+  ["Vosotros {} la habitación.", "limpiasteis", "limpiáis", "limpiaréis", "futuro", "presente", 2],
+  ["Ellos {} una carta.", "escribieron", "escriben", "escribirán", "presente", "pasado", 2],
+  ["Tú {} muy bien.", "bailaste", "bailas", "bailarás", "pasado", "futuro", 2],
+  ["Las niñas {} en el río.", "nadaron", "nadan", "nadarán", "futuro", "pasado", 2],
+  ["Vosotras {} pan.", "comprasteis", "compráis", "compraréis", "presente", "futuro", 2],
+  ["Tú {} mucho.", "aprendiste", "aprendes", "aprenderás", "futuro", "presente", 2],
+  ["Mis primos {} en un pueblo.", "vivieron", "viven", "vivirán", "pasado", "presente", 2],
+  ["Nosotros {} galletas.", "comimos", "comemos", "comeremos", "presente", "pasado", 2],
+  ["Ellas {} el regalo.", "recibieron", "reciben", "recibirán", "pasado", "futuro", 2],
+  ["Vosotros {} la puerta.", "abristeis", "abrís", "abriréis", "presente", "pasado", 2],
+
+  ["Yo {} en casa de Ana.", "estuve", "estoy", "estaré", "pasado", "futuro", 3],
+  ["Nosotros {} a la playa.", "fuimos", "vamos", "iremos", "presente", "pasado", 3],
+  ["Tú {} los deberes.", "hiciste", "haces", "harás", "futuro", "presente", 3],
+  ["Ellos {} una película.", "vieron", "ven", "verán", "pasado", "futuro", 3],
+  ["Yo {} hambre.", "tuve", "tengo", "tendré", "presente", "futuro", 3],
+  ["Mi tía {} a vernos.", "vino", "viene", "vendrá", "futuro", "pasado", 3],
+  ["Yo {} la verdad.", "dije", "digo", "diré", "pasado", "presente", 3],
+  ["Los niños {} la mesa.", "pusieron", "ponen", "pondrán", "presente", "futuro", 3],
+  ["Vosotros {} salir al patio.", "pudisteis", "podéis", "podréis", "futuro", "pasado", 3],
+  ["Yo {} del cole a las cinco.", "salí", "salgo", "saldré", "presente", "pasado", 3]
+];
+
+// ---------- Ordena lo que pasa [título, [antes, ahora, después], nivel] ----------
+const SECUENCIAS = [
+  ["El pollito", ["Ayer el pollito rompió el cascarón.", "Hoy el pollito pía y come granos.", "Dentro de unos meses será una gallina."], 1],
+  ["La semilla", ["La semana pasada planté una semilla.", "Hoy riego la maceta.", "Dentro de unos días saldrá una flor."], 1],
+  ["El dibujo", ["Ayer dibujé un castillo.", "Ahora pinto el castillo de colores.", "Mañana colgaré el dibujo en mi cuarto."], 1],
+  ["La tarta", ["Esta mañana compré harina y huevos.", "Ahora preparo la tarta en la cocina.", "Esta noche comeremos la tarta."], 1],
+  ["El muñeco de nieve", ["Ayer nevó mucho en el pueblo.", "Hoy hago un muñeco de nieve.", "Mañana saldrá el sol y el muñeco se derretirá."], 1],
+  ["El diente", ["Anoche se me cayó un diente.", "Hoy tengo un hueco en la boca.", "Dentro de unas semanas me saldrá un diente nuevo."], 1],
+  ["La oruga", ["Hace unos días, una oruga salió de un huevo.", "Ahora come hojas sin parar.", "Pronto se convertirá en mariposa."], 2],
+  ["El viaje", ["El año pasado viajé a la montaña.", "Este año estudio los paisajes en clase.", "El verano que viene visitaré la playa."], 2],
+  ["El árbol del abuelo", ["Hace muchos años, mi abuelo plantó un árbol.", "Hoy el árbol da sombra a toda la familia.", "Algún día mis nietos jugarán debajo de él."], 2],
+  ["El reciclaje", ["Ayer separé la basura en casa.", "Hoy llevo el papel al contenedor azul.", "Mañana reciclaré las botellas."], 2],
+  ["La bici", ["El curso pasado no sabía montar en bici.", "Ahora monto sin ruedines.", "El próximo verano haré una ruta con mis primos."], 3],
+  ["El huerto del cole", ["En otoño, los alumnos sembraron lechugas.", "Este invierno, las lechugas crecen poco a poco.", "En primavera, las recogeremos para la merienda."], 3],
+  ["La tormenta", ["Anoche hubo una tormenta muy fuerte.", "Ahora el suelo está lleno de charcos.", "Por la tarde saldrá el sol y se secará todo."], 3],
+  ["El cumpleaños", ["Ayer cumplí nueve años.", "Hoy llevo mi camiseta nueva al cole.", "El sábado haré una fiesta con mis amigos."], 3]
+];
+
+// ---------- Sinónimos y antónimos [palabra, palabra] por nivel ----------
+const SINONIMOS = {
+  1: [["contento", "feliz"], ["empezar", "comenzar"], ["andar", "caminar"], ["cara", "rostro"], ["bonito", "precioso"], ["enfadado", "enojado"], ["tirar", "lanzar"], ["hablar", "charlar"], ["coche", "automóvil"], ["sencillo", "fácil"], ["agujero", "hoyo"], ["zapato", "calzado"]],
+  2: [["brillante", "reluciente"], ["iniciar", "comenzar"], ["conversar", "dialogar"], ["girar", "rotar"], ["pelo", "cabello"], ["alegre", "feliz"], ["observar", "mirar"], ["limpio", "aseado"], ["terminar", "acabar"], ["tapar", "cubrir"], ["enorme", "gigante"], ["delgado", "flaco"]],
+  3: [["rápido", "veloz"], ["escaso", "poco"], ["hermoso", "bello"], ["finalizar", "terminar"], ["comprender", "entender"], ["triste", "apenado"], ["saltar", "brincar"], ["pequeño", "diminuto"], ["grandioso", "majestuoso"], ["transparente", "cristalino"], ["sendero", "camino"], ["seco", "árido"], ["protegido", "resguardado"]]
+};
+const ANTONIMOS = {
+  1: [["grande", "pequeño"], ["alto", "bajo"], ["frío", "caliente"], ["día", "noche"], ["abrir", "cerrar"], ["subir", "bajar"], ["limpio", "sucio"], ["lleno", "vacío"], ["rápido", "lento"], ["encender", "apagar"], ["verdad", "mentira"], ["feliz", "triste"], ["dulce", "salado"], ["entrar", "salir"]],
+  2: [["valiente", "cobarde"], ["aumentar", "reducir"], ["ordenado", "desordenado"], ["limpiar", "ensuciar"], ["sentado", "levantado"], ["ganar", "perder"], ["fácil", "difícil"], ["ancho", "estrecho"], ["antiguo", "moderno"], ["pesado", "ligero"], ["mojado", "seco"], ["cerca", "lejos"], ["ruidoso", "silencioso"]],
+  3: [["escaso", "abundante"], ["áspero", "suave"], ["horrible", "maravilloso"], ["generoso", "egoísta"], ["tímido", "atrevido"], ["diminuto", "enorme"], ["transitado", "solitario"], ["aceptar", "rechazar"], ["construir", "destruir"], ["recordar", "olvidar"], ["prohibir", "permitir"], ["turbio", "cristalino"]]
+};
+
+// Palabras que también podrían valer como contrario: no se ofrecen como opción falsa
+const TAMBIEN_CONTRARIO = { alto: ["pequeño"], grande: ["bajo"], diminuto: ["abundante"], escaso: ["enorme"] };
+
+// ---------- ¿Qué palabra no encaja? [frase con *palabra*, correcta, otra, otra, nivel] ----------
+const NO_ENCAJA = [
+  ["La jirafa tiene el cuello muy *corto*.", "largo", "rojo", "triste", 1],
+  ["*Apaga* la luz, que no veo nada.", "Enciende", "Pinta", "Come", 1],
+  ["El helado está muy *caliente*.", "frío", "alto", "rápido", 1],
+  ["Me lavo las manos para tenerlas *sucias*.", "limpias", "grandes", "tristes", 1],
+  ["De *noche* sale el sol.", "día", "lunes", "cena", 1],
+  ["El vaso está *lleno*: no queda nada de agua.", "vacío", "azul", "alto", 1],
+  ["La tortuga es un animal muy *rápido*.", "lento", "alto", "ruidoso", 1],
+  ["Estoy *triste* porque hoy es mi cumpleaños.", "feliz", "mojado", "pequeño", 1],
+  ["Me tiro por el tobogán y *subo* muy rápido.", "bajo", "como", "leo", 1],
+  ["El elefante es un animal muy *pequeño*.", "grande", "dulce", "frío", 1],
+
+  ["Mi habitación está muy *desordenada*: cada cosa está en su sitio.", "ordenada", "oscura", "pequeña", 2],
+  ["El caballero *cobarde* se enfrentó al dragón sin miedo.", "valiente", "dormido", "mojado", 2],
+  ["Como llovía mucho, llegué a casa muy *seco*.", "mojado", "alto", "contento", 2],
+  ["Esta mochila es muy *ligera*: casi no la puedo levantar.", "pesada", "azul", "nueva", 2],
+  ["El examen fue tan *fácil* que nadie supo hacerlo.", "difícil", "verde", "temprano", 2],
+  ["Para ahorrar energía, debemos *aumentar* el gasto de luz.", "reducir", "pintar", "regalar", 2],
+  ["Mi abuela vive muy *cerca*: tardamos tres horas en llegar.", "lejos", "alto", "tarde", 2],
+  ["La biblioteca es un lugar muy *ruidoso*: allí todos leen en silencio.", "silencioso", "redondo", "mojado", 2],
+  ["Mi equipo *ganó* el partido y todos lloraban de pena.", "perdió", "pintó", "comió", 2],
+  ["Esta calle es tan *ancha* que no cabe ni un coche.", "estrecha", "verde", "nueva", 2],
+
+  ["¡Con el champú Burbujas tendrás un pelo *áspero* y brillante!", "suave", "diminuto", "ruidoso", 3],
+  ["Este desierto es muy *húmedo*: casi nunca llueve.", "árido", "transitado", "cristalino", 3],
+  ["El agua del lago es tan *turbia* que se ven los peces del fondo.", "cristalina", "ruidosa", "escasa", 3],
+  ["Mi amigo es muy *egoísta*: siempre lo comparte todo.", "generoso", "diminuto", "veloz", 3],
+  ["Hay comida *escasa* para todos: ¡sobra un montón!", "abundante", "árida", "tímida", 3],
+  ["Es tan *tímido* que habla con todo el mundo sin vergüenza.", "atrevido", "escaso", "árido", 3],
+  ["Las hormigas son animales *enormes*.", "diminutos", "áridos", "generosos", 3],
+  ["Recicla y *destruye* un mundo mejor.", "construye", "olvida", "rechaza", 3],
+  ["Prometo *olvidar* siempre tu cumpleaños, ¡nunca se me pasa!", "recordar", "destruir", "prohibir", 3],
+  ["En la piscina está *permitido* correr; por eso hay que ir andando.", "prohibido", "transitado", "cristalino", 3]
+];
+
+// ---------- ¿Cómo es este lugar? [emojis, descripción, correcta, otra, otra, nivel] ----------
+const PAISAJES = [
+  ["🏖️🌊☀️⛱️", "Hay arena, mar y sombrillas.", "costero", "nevado", "montañoso", 1],
+  ["🏔️⛰️🌲⛰️", "Hay montañas muy altas y pinos.", "montañoso", "costero", "lluvioso", 1],
+  ["❄️⛄🏔️❄️", "Todo está cubierto de nieve.", "nevado", "soleado", "costero", 1],
+  ["☀️😎🌻☀️", "Hace un día de mucho sol.", "soleado", "nevado", "nublado", 1],
+  ["☁️🌥️☁️☁️", "El cielo está lleno de nubes.", "nublado", "soleado", "costero", 1],
+  ["🌧️☔💧🌧️", "No para de llover.", "lluvioso", "soleado", "nevado", 1],
+  ["🌳🌿🌳🍀", "Hay hierba, árboles y plantas por todas partes.", "verde", "nevado", "costero", 1],
+
+  ["🐄🌾🚜🌻", "Hay campos, vacas y un tractor.", "campestre", "industrial", "costero", 2],
+  ["🏭🏭🚛💨", "Hay muchas fábricas y camiones.", "industrial", "campestre", "nevado", 2],
+  ["🏙️🚗🚌🚦", "Hay edificios altos, coches y semáforos.", "urbano", "campestre", "costero", 2],
+  ["🏡👨‍👩‍👧🏘️", "Hay casas y en ellas vive mucha gente.", "habitado", "nevado", "industrial", 2],
+  ["🌲🌳🌲🌳🌲", "Hay tantos árboles que casi no entra el sol.", "frondoso", "árido", "urbano", 2],
+  ["🪨⛰️🪨🪨", "Hay piedras y rocas por todas partes.", "rocoso", "lluvioso", "urbano", 2],
+
+  ["🏜️🐪🌵☀️", "Casi nunca llueve y apenas hay plantas.", "árido", "lluvioso", "frondoso", 3],
+  ["🏖️👣⛱️🐚", "El suelo es de arena fina.", "arenoso", "nevado", "frondoso", 3],
+  ["🚶‍♀️🚲🚶🛍️", "Por esta calle pasa muchísima gente.", "transitado", "solitario", "árido", 3],
+  ["🏞️💧🐟🪨", "El agua es tan clara que se ve el fondo.", "cristalino", "árido", "transitado", 3],
+  ["🛤️🌙🌲", "Por este camino no pasa nadie.", "solitario", "transitado", "costero", 3],
+  ["🏰⛰️✨🏰", "Es enorme e impresionante.", "majestuoso", "diminuto", "árido", 3],
+  ["🌋🔥⛰️💨", "Hay un volcán que echa humo.", "volcánico", "nevado", "costero", 3],
+  ["🌴🌺🦜🌧️", "Hace calor, llueve mucho y hay una selva.", "tropical", "nevado", "árido", 3]
+];
+
+// ---------- ¿Qué pregunta responde? [frase, pregunta, nivel] ----------
+const PREGUNTAS_LUGAR = ["¿Dónde está?", "¿Cómo es?", "¿Qué hay?", "¿Por qué me gusta?", "¿Cómo se conserva?"];
+const COLOR_PREGUNTA = ["var(--azul)", "var(--verde)", "var(--naranja)", "var(--amarillo)", "var(--salmon)"];
+const FRASES_LUGAR = [
+  ["El parque está al lado de mi casa.", 0, 1],
+  ["Es un parque grande y muy verde.", 1, 1],
+  ["Hay columpios, un tobogán y una fuente.", 2, 1],
+  ["Me gusta porque juego con mis amigos.", 3, 1],
+  ["La playa está en el sur de España.", 0, 1],
+  ["La arena es fina y el agua está fresquita.", 1, 1],
+  ["Tiene sombrillas, barcas y un chiringuito.", 2, 1],
+  ["Me encanta porque puedo bañarme y hacer castillos.", 3, 1],
+  ["Mi pueblo está en la montaña.", 0, 1],
+  ["Es un pueblo pequeño y tranquilo.", 1, 1],
+  ["Hay una plaza, una iglesia y un río.", 2, 1],
+  ["Me gusta porque allí viven mis abuelos.", 3, 1],
+
+  ["El bosque se encuentra al norte de la ciudad.", 0, 2],
+  ["Es un lugar frondoso, húmedo y lleno de sombra.", 1, 2],
+  ["En él viven ardillas, búhos y ciervos.", 2, 2],
+  ["Lo que más me gusta es el olor a pino.", 3, 2],
+  ["Los visitantes no dejan basura y cuidan las plantas.", 4, 2],
+  ["La laguna está a dos kilómetros del pueblo.", 0, 2],
+  ["Sus aguas son tranquilas y transparentes.", 1, 2],
+  ["Tiene patos, juncos y un pequeño muelle.", 2, 2],
+  ["Me gusta porque desde allí veo el atardecer.", 3, 2],
+  ["Está prohibido bañarse para proteger a los animales.", 4, 2],
+  ["Los guardas vigilan que nadie haga fuego.", 4, 2],
+
+  ["Viajamos a un desierto del norte de África.", 0, 3],
+  ["Es un paisaje dorado, con dunas que cambian con el viento.", 1, 3],
+  ["Por allí pasan caravanas de dromedarios.", 2, 3],
+  ["Me fascinó el silencio de la noche y las estrellas.", 3, 3],
+  ["Es una zona protegida y no se pueden llevar plantas ni piedras.", 4, 3],
+  ["El faro se alza sobre un acantilado, junto al mar.", 0, 3],
+  ["Es alto, blanco y tiene franjas rojas.", 1, 3],
+  ["Dentro hay una escalera de caracol de cien escalones.", 2, 3],
+  ["Me encanta porque desde arriba se ve todo el puerto.", 3, 3],
+  ["Lo pintan cada año para que no se estropee.", 4, 3]
+];
+
+// ---------- ¿Dónde está? (posiciones) ----------
+// Objeto que se mueve: [emoji, singular, plural]. Referencia: [emoji, nombre con artículo]
+const OBJETOS = [
+  ["🐱", "el gato", "los gatos"],
+  ["⚽", "la pelota", "las pelotas"],
+  ["🐦", "el pájaro", "los pájaros"],
+  ["🧸", "el osito", "los ositos"],
+  ["🦋", "la mariposa", "las mariposas"],
+  ["🍎", "la manzana", "las manzanas"]
+];
+const REFERENCIAS = [["📦", "la caja"], ["🪑", "la silla"], ["🌳", "el árbol"], ["🛏️", "la cama"], ["🌻", "la flor"], ["🏠", "la casa"]];
+const POSICIONES = [
+  // [nombre, celdas de la rejilla 3x3 (0-8), nivel mínimo]
+  ["encima", [1], 1],
+  ["debajo", [7], 1],
+  ["a la derecha", [5], 2],
+  ["a la izquierda", [3], 2],
+  ["alrededor", [0, 1, 2, 3, 5, 6, 7, 8], 3]
+];
+
+// ---------- Taller de escritura ----------
+const IDEAS_COMO = {
+  1: ["grande", "pequeño", "bonito", "tranquilo", "verde", "soleado", "costero", "montañoso", "nevado"],
+  2: ["campestre", "frondoso", "rocoso", "habitado", "urbano"],
+  3: ["árido", "arenoso", "cristalino", "transitado", "majestuoso", "solitario"]
+};
+const PALABRAS_POSICION = ["encima de", "debajo de", "a la derecha", "a la izquierda", "al lado de", "delante de", "detrás de", "alrededor de"];
+
+const TALLERES = {
+  lugar: {
+    titulo: "🏞️ Describo un lugar",
+    pasos: (nivel) => [
+      { id: "nombre", titulo: "¿Qué lugar vas a describir?", color: "#e9e4ff", linea: true,
+        ayuda: "Escribe el nombre del lugar o toca una idea.",
+        ideas: ["la playa", "el parque", "el pueblo de mis abuelos", "un bosque", "la montaña", "mi barrio"], reemplazar: true },
+      { id: "donde", titulo: "¿Dónde está?", color: "var(--azul)",
+        ayuda: "Cuenta dónde se encuentra: en qué sitio, cerca de qué…",
+        ideas: ["Está en", "Se encuentra al norte de", "al sur de", "cerca de", "junto a", "en la costa", "en la montaña"] },
+      { id: "como", titulo: "¿Cómo es?", color: "var(--verde)",
+        ayuda: "Usa palabras que lo describan: ¿es grande?, ¿tranquilo?, ¿de qué color?",
+        ideas: ["Es un lugar", "Es muy", ...IDEAS_COMO[1], ...(nivel >= 2 ? IDEAS_COMO[2] : []), ...(nivel >= 3 ? IDEAS_COMO[3] : [])] },
+      { id: "que", titulo: "¿Qué hay? ¿Qué tiene?", color: "var(--naranja)",
+        ayuda: nivel >= 2 ? "Cuenta qué cosas, plantas o animales hay. Usa palabras de posición para decir dónde está cada cosa." : "Cuenta qué cosas, plantas o animales hay.",
+        ideas: ["Hay", "Tiene", "Se pueden ver", "También hay", ...(nivel >= 2 ? PALABRAS_POSICION : [])] },
+      { id: "porque", titulo: "¿Por qué me gusta?", color: "var(--amarillo)",
+        ayuda: "Explica por qué te gusta este lugar.",
+        ideas: ["Me gusta porque", "Me encanta", "Lo que más me gusta es", "Allí puedo"] },
+      ...(nivel >= 2 ? [{ id: "conserva", titulo: "¿Cómo se conserva?", color: "var(--salmon)",
+        ayuda: "Cuenta cómo se cuida este lugar para que siga bonito.",
+        ideas: ["La gente lo cuida", "No hay basura porque", "Está prohibido", "Para protegerlo", "Yo ayudo a cuidarlo"] }] : [])
+    ]
+  },
+  diario: {
+    titulo: "📅 Ayer, hoy y mañana",
+    pasos: (nivel) => {
+      const mas = nivel >= 3 ? " Escribe al menos dos frases." : nivel === 2 ? " Puedes escribir más de una frase." : "";
+      return [
+        { id: "ayer", titulo: "¿Qué hiciste ayer?", color: "var(--azul)", inicio: "Ayer ",
+          ayuda: "Usa verbos en pasado: jugué, fui, comí…" + mas, ideas: ["jugué", "fui", "comí", "vi", "estuve", "leí"] },
+        { id: "hoy", titulo: "¿Qué haces hoy?", color: "var(--verde)", inicio: "Hoy ",
+          ayuda: "Usa verbos en presente: juego, voy, como…" + mas, ideas: ["juego", "voy", "como", "estoy", "leo", "aprendo"] },
+        { id: "manana", titulo: "¿Qué harás mañana?", color: "var(--amarillo)", inicio: "Mañana ",
+          ayuda: "Usa verbos en futuro: jugaré, iré, comeré…" + mas, ideas: ["jugaré", "iré", "comeré", "haré", "visitaré", "leeré"] }
+      ];
+    }
+  }
+};
+
+// =====================================================================
+// UTILIDADES
+// =====================================================================
+const $ = (id) => document.getElementById(id);
+
+function barajar(lista) {
+  const a = lista.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+const azar = (lista) => lista[Math.floor(Math.random() * lista.length)];
+const mayuscula = (t) => t[0].toUpperCase() + t.slice(1);
+const recortar = (t, n = 38) => (t.length > n ? t.slice(0, n).trim() + "…" : t);
+const deArticulo = (nombre) => (nombre.startsWith("el ") ? "del " + nombre.slice(3) : "de " + nombre);
+const escapar = (t) => t.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+function distractores(correcta, lista, n, evitar = []) {
+  return barajar([...new Set(lista)].filter((x) => x !== correcta && !evitar.includes(x))).slice(0, n);
+}
+
+function mostrar(pantalla) {
+  for (const id of ["pantalla-menu", "pantalla-inicio", "pantalla-juego", "pantalla-final", "pantalla-taller"]) {
+    $(id).classList.toggle("oculto", id !== pantalla);
+  }
+  window.scrollTo(0, 0);
+}
+
+function crearBoton(texto, alPulsar) {
+  const b = document.createElement("button");
+  b.className = "resp";
+  b.textContent = texto;
+  b.addEventListener("click", () => alPulsar(b));
+  return b;
+}
+
+// =====================================================================
+// PRUEBAS
+// Cada prueba devuelve las preguntas de un nivel. Tipos de pregunta:
+//   elegir  → opciones + correcta
+//   ordenar → piezas en el orden correcto + etiquetas
+// =====================================================================
+const delNivel = (lista, nivel) => lista.filter((x) => x[x.length - 1] === nivel);
+// Para pruebas con pocas preguntas: en Medio y Reto entran también las de niveles anteriores
+const hastaNivel = (lista, nivel) => lista.filter((x) => x[x.length - 1] <= nivel);
+
+const PRUEBAS = {
+  // ---------- Pasado, presente y futuro ----------
+  cuando: {
+    titulo: "¿Cuándo pasa?", consigna: "¿La acción pasó, pasa ahora o pasará?",
+    generar: (n) => delNivel(CUANDO, n).map(([frase, verbo, tiempo]) => ({
+      tipo: "elegir", opciones: ["Pasado", "Presente", "Futuro"], barajar: false, columnas: 3, correcta: mayuscula(tiempo),
+      enunciado: `<p class="frase">${frase}</p>`,
+      pista: `El verbo «${verbo}» está en <b>${tiempo}</b>.`,
+      resumen: frase, clave: frase
+    }))
+  },
+  completa: {
+    titulo: "Completa la frase", consigna: "Fíjate en la palabra que dice cuándo pasa y elige el verbo.",
+    generar: (n) => delNivel(COMPLETA, n).map(([frase, pas, pre, fut, tiempo]) => {
+      const formas = { pasado: pas, presente: pre, futuro: fut };
+      return {
+        tipo: "elegir", opciones: [pas, pre, fut], columnas: 3, correcta: formas[tiempo],
+        enunciado: `<p class="frase">${frase.replace("___", '<span class="hueco">&nbsp;</span>')}</p>`,
+        pista: `Va en <b>${tiempo}</b>: ${frase.replace("___", "<b>" + formas[tiempo] + "</b>")}`,
+        resumen: frase, clave: frase
+      };
+    })
+  },
+  cambia: {
+    titulo: "Cambia el tiempo", consigna: "Elige cómo queda el verbo en el tiempo que se pide.",
+    generar: (n) => delNivel(CAMBIA, n).map(([frase, pas, pre, fut, desde, hacia]) => {
+      const formas = { pasado: pas, presente: pre, futuro: fut };
+      return {
+        tipo: "elegir", opciones: [pas, pre, fut], columnas: 3, correcta: formas[hacia],
+        enunciado: `<p class="frase">${frase.replace("{}", '<span class="marca">' + formas[desde] + "</span>")}</p>` +
+          `<p class="centro">Cámbiala a: <span class="etiqueta">${hacia}</span></p>`,
+        pista: `En ${hacia}: ${frase.replace("{}", "<b>" + formas[hacia] + "</b>")}`,
+        resumen: `${frase.replace("{}", formas[desde])} → ${hacia}`, clave: frase
+      };
+    })
+  },
+  secuencia: {
+    titulo: "Ordena lo que pasa", consigna: "Toca las frases en orden: primero lo que pasó, luego lo que pasa ahora y al final lo que pasará.",
+    generar: (n) => hastaNivel(SECUENCIAS, n).map(([titulo, frases]) => ({
+      tipo: "ordenar", piezas: frases, etiquetas: ["Antes (pasado)", "Ahora (presente)", "Después (futuro)"],
+      correcta: frases.map((t, i) => `${i + 1}. ${recortar(t, 28)}`).join(" · "),
+      enunciado: `<p class="centro"><span class="etiqueta">${titulo}</span></p>`,
+      pista: "", resumen: `Ordenar «${titulo}»`, clave: titulo
+    }))
+  },
+
+  // ---------- Sinónimos y antónimos ----------
+  sioa: {
+    titulo: "¿Sinónimo o antónimo?", consigna: "¿Estas palabras significan lo mismo o lo contrario?",
+    generar: (n) => [
+      ...SINONIMOS[n].map((par) => ["Sinónimos", par]),
+      ...ANTONIMOS[n].map((par) => ["Antónimos", par])
+    ].map(([tipo, par]) => {
+      const [a, b] = barajar(par);
+      return {
+        tipo: "elegir", opciones: ["Sinónimos", "Antónimos"], barajar: false, columnas: 2, correcta: tipo,
+        enunciado: `<div class="verbo">${a} · ${b}</div>`,
+        pista: tipo === "Sinónimos" ? `«${a}» y «${b}» significan lo mismo o casi lo mismo.` : `«${a}» y «${b}» significan lo contrario.`,
+        resumen: `${a} · ${b}`, clave: par.join("-")
+      };
+    })
+  },
+  sinonimo: {
+    titulo: "Busca el sinónimo", consigna: "¿Qué palabra significa lo mismo o casi lo mismo?",
+    generar: (n) => SINONIMOS[n].map((par) => {
+      const [palabra, correcta] = barajar(par);
+      const todas = SINONIMOS[n].flat();
+      return {
+        tipo: "elegir", opciones: [correcta, ...distractores(correcta, todas, 3, [palabra])], columnas: 2, correcta,
+        enunciado: `<div class="verbo">${palabra}</div>`,
+        pista: `«${palabra}» y «${correcta}» son sinónimos.`,
+        resumen: `Sinónimo de «${palabra}»`, clave: "s-" + par.join("-")
+      };
+    })
+  },
+  antonimo: {
+    titulo: "Busca el antónimo", consigna: "¿Qué palabra significa lo contrario?",
+    generar: (n) => ANTONIMOS[n].map((par) => {
+      const [palabra, correcta] = barajar(par);
+      const todas = ANTONIMOS[n].flat();
+      return {
+        tipo: "elegir", opciones: [correcta, ...distractores(correcta, todas, 3, [palabra, ...(TAMBIEN_CONTRARIO[palabra] || [])])], columnas: 2, correcta,
+        enunciado: `<div class="verbo">${palabra}</div>`,
+        pista: `«${palabra}» y «${correcta}» son antónimos.`,
+        resumen: `Antónimo de «${palabra}»`, clave: "a-" + par.join("-")
+      };
+    })
+  },
+  noencaja: {
+    titulo: "¿Qué palabra no encaja?", consigna: "La palabra destacada dice lo contrario de lo que debería. ¿Por cuál la cambias?",
+    generar: (n) => delNivel(NO_ENCAJA, n).map(([frase, correcta, ...otras]) => {
+      const mal = frase.match(/\*(.+?)\*/)[1];
+      otras = otras.slice(0, 2);
+      return {
+        tipo: "elegir", opciones: [correcta, ...otras], columnas: 3, correcta,
+        enunciado: `<p class="frase">${frase.replace(/\*(.+?)\*/, '<span class="marca">$1</span>')}</p>`,
+        pista: `«${mal}» es lo contrario de lo que quiere decir la frase: ${frase.replace(/\*(.+?)\*/, "<b>" + correcta + "</b>")}`,
+        resumen: frase.replace(/\*/g, "«").replace(/«(.+?)«/, "«$1»"), clave: frase
+      };
+    })
+  },
+
+  // ---------- Describir lugares ----------
+  paisaje: {
+    titulo: "¿Cómo es este lugar?", consigna: "Elige la palabra que mejor lo describe.",
+    generar: (n) => hastaNivel(PAISAJES, n).map(([emojis, texto, correcta, ...otras]) => ({
+      tipo: "elegir", opciones: [correcta, ...otras.slice(0, 2)], columnas: 3, correcta,
+      enunciado: `<div class="paisaje"><div class="emoji">${emojis}</div></div><p class="pie">${texto}</p>`,
+      pista: `${texto} Es un lugar <b>${correcta}</b>.`,
+      resumen: `${emojis} ${texto}`, clave: correcta
+    }))
+  },
+  pregunta: {
+    titulo: "¿Qué pregunta responde?", consigna: "Esta frase es de una descripción. ¿A qué pregunta responde?",
+    generar: (n) => delNivel(FRASES_LUGAR, n).map(([frase, i]) => {
+      const opciones = PREGUNTAS_LUGAR.slice(0, n === 1 ? 4 : 5);
+      return {
+        tipo: "elegir", opciones, barajar: false, columnas: 2, correcta: PREGUNTAS_LUGAR[i],
+        enunciado: `<p class="frase">«${frase}»</p>`,
+        pista: `Esta frase responde a <b>${PREGUNTAS_LUGAR[i]}</b>`,
+        resumen: frase, clave: frase
+      };
+    })
+  },
+  posicion: {
+    titulo: "¿Dónde está?", consigna: "Mira el dibujo. La derecha y la izquierda se cuentan mirando el dibujo.",
+    generar: (n) => {
+      const posiciones = POSICIONES.filter((p) => p[2] <= n);
+      const opciones = posiciones.map((p) => p[0]);
+      const lista = [];
+      for (const [e, singular, plural] of OBJETOS) {
+        for (const [nombre, celdas] of posiciones) {
+          const [re, ref] = azar(REFERENCIAS);
+          const sujeto = nombre === "alrededor" ? plural : singular;
+          const verbo = nombre === "alrededor" ? "están" : "está";
+          const rejilla = Array.from({ length: 9 }, (_, c) =>
+            c === 4 ? `<div class="ref">${re}</div>` : `<div>${celdas.includes(c) ? e : ""}</div>`).join("");
+          lista.push({
+            tipo: "elegir", opciones, barajar: false, columnas: opciones.length > 3 ? 2 : opciones.length, correcta: nombre,
+            enunciado: `<div class="rejilla">${rejilla}</div><p class="frase">¿Dónde ${verbo} ${sujeto}?</p>`,
+            pista: `${mayuscula(sujeto)} ${verbo} <b>${nombre} ${deArticulo(ref)}</b>.`,
+            resumen: `¿Dónde ${verbo} ${sujeto}? (${e} y ${re})`, clave: singular + nombre
+          });
+        }
+      }
+      return lista;
+    }
+  }
+};
+
+// =====================================================================
+// TEMAS
+// =====================================================================
+const NIVEL = { name: "nivel", titulo: "¿Qué nivel?", radio: true, items: [["1", "🟢 Fácil", true], ["2", "🟡 Medio"], ["3", "🔴 Reto"]] };
+const CANTIDAD = { name: "cantidad", titulo: "¿Cuántas preguntas?", radio: true, items: [["10", "10", true], ["15", "15"], ["20", "20"]] };
+const AVISO_PRUEBA = "Elige al menos una prueba.";
+
+const TEMAS = [
+  {
+    id: "tiempos", emoji: "⏳", titulo: "Pasado, presente y futuro", desc: "¿Pasó, pasa o pasará?",
+    grupos: [NIVEL,
+      { name: "prueba", titulo: "¿Qué pruebas quieres jugar?", items: [["cuando", "¿Cuándo pasa?", true], ["completa", "Completa la frase", true], ["cambia", "Cambia el tiempo", true], ["secuencia", "Ordena lo que pasa", true]], aviso: AVISO_PRUEBA },
+      CANTIDAD]
+  },
+  {
+    id: "sinant", emoji: "↔️", titulo: "Sinónimos y antónimos", desc: "Lo mismo o lo contrario",
+    grupos: [NIVEL,
+      { name: "prueba", titulo: "¿Qué pruebas quieres jugar?", items: [["sioa", "¿Sinónimo o antónimo?", true], ["sinonimo", "Busca el sinónimo", true], ["antonimo", "Busca el antónimo", true], ["noencaja", "¿Qué palabra no encaja?", true]], aviso: AVISO_PRUEBA },
+      CANTIDAD]
+  },
+  {
+    id: "lugares", emoji: "🏞️", titulo: "Describir lugares", desc: "¿Dónde está? ¿Cómo es?",
+    grupos: [NIVEL,
+      { name: "prueba", titulo: "¿Qué pruebas quieres jugar?", items: [["paisaje", "¿Cómo es este lugar?", true], ["pregunta", "¿Qué pregunta responde?", true], ["posicion", "¿Dónde está?", true]], aviso: AVISO_PRUEBA },
+      CANTIDAD]
+  },
+  {
+    id: "taller", emoji: "✏️", titulo: "Taller de escritura", desc: "Escribe tu propio texto", taller: true,
+    grupos: [
+      { name: "actividad", titulo: "¿Qué quieres escribir?", radio: true, items: [["lugar", "🏞️ Describo un lugar", true], ["diario", "📅 Ayer, hoy y mañana"]] },
+      NIVEL]
+  }
+];
+
+// =====================================================================
+// MENÚ Y AJUSTES
+// =====================================================================
+let tema, ajustes, preguntas, actual, aciertos, fallos, respondida, temporizador;
+
+function pintarMenu() {
+  const menu = $("menu");
+  for (const t of TEMAS) {
+    const b = document.createElement("button");
+    b.className = "tema";
+    b.innerHTML = `<span class="icono">${t.emoji}</span><b>${t.titulo}</b><span class="desc">${t.desc}</span>`;
+    b.addEventListener("click", () => abrirTema(t));
+    menu.appendChild(b);
+  }
+}
+
+function abrirTema(t) {
+  tema = t;
+  $("titulo-tema").textContent = `${t.emoji} ${t.titulo}`;
+  $("desc-tema").textContent = t.desc;
+  $("aviso-inicio").textContent = "";
+  const cont = $("ajustes");
+  cont.innerHTML = "";
+  t.grupos.forEach((g, n) => {
+    const tarjeta = document.createElement("div");
+    tarjeta.className = "tarjeta";
+    const tipo = g.radio ? "radio" : "checkbox";
+    tarjeta.innerHTML = `<h2>${n + 1}. ${g.titulo}</h2><div class="opciones">` +
+      g.items.map(([v, label, def]) =>
+        `<label class="casilla"><input type="${tipo}" name="${g.name}" value="${v}"${def ? " checked" : ""}> ${label}</label>`
+      ).join("") + "</div>";
+    cont.appendChild(tarjeta);
+  });
+  cargarAjustes();
+  mostrar("pantalla-inicio");
+}
+
+function leerAjustes() {
+  const a = {};
+  for (const g of tema.grupos) {
+    const marcados = [...document.querySelectorAll(`#ajustes input[name="${g.name}"]:checked`)].map((i) => i.value);
+    a[g.name] = g.radio ? marcados[0] : marcados;
+  }
+  if (a.cantidad) a.cantidad = Number(a.cantidad);
+  a.nivel = Number(a.nivel);
+  return a;
+}
+
+function guardarAjustes() {
+  try { localStorage.setItem("cuaderno-sa3-" + tema.id, JSON.stringify(ajustes)); } catch (e) {}
+}
+
+function cargarAjustes() {
+  let a = null;
+  try { a = JSON.parse(localStorage.getItem("cuaderno-sa3-" + tema.id)); } catch (e) {}
+  if (!a) return;
+  for (const g of tema.grupos) {
+    if (a[g.name] === undefined) continue;
+    const valores = [].concat(a[g.name]).map(String);
+    document.querySelectorAll(`#ajustes input[name="${g.name}"]`).forEach((i) => (i.checked = valores.includes(i.value)));
+  }
+}
+
+// =====================================================================
+// PARTIDA
+// =====================================================================
+function generarPartida() {
+  const pools = ajustes.prueba.map((id) => ({
+    items: barajar(PRUEBAS[id].generar(ajustes.nivel)).map((q) => ({ titulo: PRUEBAS[id].titulo, consigna: PRUEBAS[id].consigna, ...q }))
+  }));
+  // Reparte las pruebas por turnos y sin repetir preguntas
+  const elegidas = [];
+  const usadas = new Set();
+  let turno = [];
+  while (elegidas.length < ajustes.cantidad) {
+    if (!turno.length) turno = barajar(pools.filter((p) => p.items.length));
+    if (!turno.length) break;
+    const pool = turno.shift();
+    const i = pool.items.findIndex((q) => !usadas.has(q.clave));
+    if (i < 0) { pool.items = []; continue; }
+    const [q] = pool.items.splice(i, 1);
+    usadas.add(q.clave);
+    elegidas.push(q);
+  }
+  return elegidas;
+}
+
+function empezar() {
+  ajustes = leerAjustes();
+  for (const g of tema.grupos) {
+    if (!g.radio && !ajustes[g.name].length) { $("aviso-inicio").textContent = g.aviso; return; }
+  }
+  $("aviso-inicio").textContent = "";
+  guardarAjustes();
+
+  if (tema.taller) { abrirTaller(ajustes.actividad, ajustes.nivel); return; }
+
+  preguntas = generarPartida();
+  actual = 0;
+  aciertos = 0;
+  fallos = [];
+  mostrar("pantalla-juego");
+  pintarPregunta();
+}
+
+function pintarPregunta() {
+  const q = preguntas[actual];
+  respondida = false;
+  $("contador").textContent = `Pregunta ${actual + 1} de ${preguntas.length}`;
+  $("aciertos").textContent = `✔ ${aciertos}`;
+  $("progreso").style.width = (actual / preguntas.length) * 100 + "%";
+  $("tipo").textContent = q.titulo;
+  $("consigna").textContent = q.consigna;
+  $("feedback").className = "feedback";
+  $("feedback").innerHTML = "";
+  $("siguiente").style.display = "none";
+  $("enunciado").innerHTML = q.enunciado;
+  const respuestas = $("respuestas");
+  respuestas.innerHTML = "";
+  window.scrollTo(0, 0);
+
+  if (q.tipo === "elegir") pintarElegir(q, respuestas);
+  if (q.tipo === "ordenar") pintarOrdenar(q, respuestas);
+}
+
+function pintarElegir(q, cont) {
+  const opciones = q.barajar === false ? q.opciones : barajar(q.opciones);
+  const f = document.createElement("div");
+  f.className = "botones grupo " + ["", "uno", "dos", "tres"][q.columnas || 2];
+  const botones = opciones.map((t, i) => crearBoton(t, () => {
+    if (respondida) return;
+    marcar(botones, i, opciones.indexOf(q.correcta));
+    terminar(t === q.correcta, q.correcta, t, q);
+  }));
+  botones.forEach((b) => f.appendChild(b));
+  cont.appendChild(f);
+}
+
+function pintarOrdenar(q, cont) {
+  const orden = barajar(q.piezas.map((t, i) => i));
+  const elegidos = [];
+  const f = document.createElement("div");
+  f.className = "botones grupo uno";
+  const botones = orden.map((idx) => {
+    const b = document.createElement("button");
+    b.className = "resp";
+    b.innerHTML = `<span class="num" style="display:none"></span>${q.piezas[idx]}`;
+    b.addEventListener("click", () => {
+      if (respondida || elegidos.includes(idx)) return;
+      elegidos.push(idx);
+      const num = b.querySelector(".num");
+      num.textContent = elegidos.length;
+      num.style.display = "inline-flex";
+      b.classList.add("elegido");
+      if (elegidos.length === q.piezas.length) comprobar();
+    });
+    f.appendChild(b);
+    return b;
+  });
+  const borrar = document.createElement("button");
+  borrar.className = "btn-suave";
+  borrar.textContent = "↺ Empezar de nuevo";
+  borrar.style.marginTop = "10px";
+  borrar.addEventListener("click", () => {
+    if (respondida) return;
+    elegidos.length = 0;
+    botones.forEach((b) => {
+      b.classList.remove("elegido");
+      b.querySelector(".num").style.display = "none";
+    });
+  });
+  cont.append(f, borrar);
+
+  function comprobar() {
+    borrar.style.display = "none";
+    const bien = elegidos.every((idx, pos) => idx === pos);
+    botones.forEach((b, i) => {
+      b.disabled = true;
+      b.classList.remove("elegido");
+      b.classList.add(elegidos.indexOf(orden[i]) === orden[i] ? "bien" : "mal");
+    });
+    q.pista = "<ol>" + q.piezas.map((t, i) => `<li><b>${q.etiquetas[i]}:</b> ${t}</li>`).join("") + "</ol>";
+    terminar(bien, q.correcta, "otro orden", q);
+  }
+}
+
+function marcar(botones, elegido, correcto) {
+  botones.forEach((b, i) => {
+    b.disabled = true;
+    b.classList.remove("elegido");
+    if (i === correcto) b.classList.add("bien");
+    else if (i === elegido) b.classList.add("mal");
+  });
+}
+
+const FELICITACIONES = ["¡Muy bien! 🎉", "¡Genial! ⭐", "¡Correcto! 👏", "¡Eso es! 🌱", "¡Fenomenal! 🌟"];
+
+function terminar(bien, correcta, elegida, q) {
+  respondida = true;
+  const fb = $("feedback");
+  if (bien) {
+    aciertos++;
+    $("aciertos").textContent = `✔ ${aciertos}`;
+    fb.className = "feedback bien";
+    fb.textContent = azar(FELICITACIONES);
+    temporizador = setTimeout(siguiente, 1300);
+  } else {
+    fallos.push({ q, elegida, correcta });
+    fb.className = "feedback mal";
+    fb.innerHTML = q.tipo === "ordenar"
+      ? `¡Casi! Este es el orden correcto:${q.pista}`
+      : `¡Casi! La respuesta era <b>${correcta}</b>.<span class="pista">${q.pista}</span>`;
+    $("siguiente").style.display = "block";
+  }
+  fb.scrollIntoView({ block: "nearest", behavior: "smooth" });
+}
+
+function siguiente() {
+  clearTimeout(temporizador);
+  actual++;
+  if (actual < preguntas.length) pintarPregunta();
+  else pintarFinal();
+}
+
+function pintarFinal() {
+  const total = preguntas.length;
+  const porcentaje = aciertos / total;
+  const estrellas = porcentaje >= 0.9 ? 3 : porcentaje >= 0.7 ? 2 : porcentaje >= 0.5 ? 1 : 0;
+  $("estrellas").textContent = "⭐".repeat(estrellas) + "☆".repeat(3 - estrellas);
+  $("nota").textContent = `${aciertos} de ${total}`;
+  $("mensaje").textContent = [
+    "¡Sigue practicando, que tú puedes!",
+    "¡Vas bien! Repasa los fallos y vuelve a intentarlo.",
+    "¡Muy bien hecho!",
+    "¡Perfecto! ¡Lo has bordado! 🏆"
+  ][aciertos === total ? 3 : estrellas];
+
+  const lista = $("lista-fallos");
+  lista.innerHTML = "";
+  $("tarjeta-fallos").classList.toggle("oculto", fallos.length === 0);
+  for (const { q, elegida, correcta } of fallos) {
+    const li = document.createElement("li");
+    li.innerHTML = `<div>${q.resumen}</div><div>Pusiste <s>${elegida}</s> → era <b>${correcta}</b></div>`;
+    lista.appendChild(li);
+  }
+  $("progreso").style.width = "100%";
+  mostrar("pantalla-final");
+}
+
+function salirAlMenu() {
+  clearTimeout(temporizador);
+  mostrar("pantalla-menu");
+}
+
+// =====================================================================
+// TALLER DE ESCRITURA
+// Lo escrito se guarda en este navegador para poder seguir otro día.
+// =====================================================================
+let taller;
+
+function claveTaller(actividad) { return "cuaderno-sa3-taller-" + actividad; }
+
+function abrirTaller(actividad, nivel) {
+  let guardado = null;
+  try { guardado = JSON.parse(localStorage.getItem(claveTaller(actividad))); } catch (e) {}
+  taller = { actividad, nivel, pasos: TALLERES[actividad].pasos(nivel), textos: (guardado && guardado.textos) || {}, paso: 0 };
+  $("taller-titulo").textContent = TALLERES[actividad].titulo;
+  mostrar("pantalla-taller");
+  pintarPaso();
+}
+
+function guardarTaller() {
+  try { localStorage.setItem(claveTaller(taller.actividad), JSON.stringify({ textos: taller.textos })); } catch (e) {}
+}
+
+function pintarPuntos() {
+  $("taller-puntos").innerHTML = taller.pasos.map((p, i) =>
+    `<span class="${i === taller.paso ? "actual" : (taller.textos[p.id] || "").trim() ? "hecho" : ""}"></span>`).join("");
+}
+
+function pintarPaso() {
+  $("taller-final").classList.add("oculto");
+  $("taller-paso").classList.remove("oculto");
+  const p = taller.pasos[taller.paso];
+  if (taller.textos[p.id] === undefined && p.inicio) taller.textos[p.id] = p.inicio;
+  const valor = taller.textos[p.id] || "";
+  const ultimo = taller.paso === taller.pasos.length - 1;
+
+  const caja = $("taller-paso");
+  caja.innerHTML =
+    `<p class="paso-titulo" style="background:${p.color}">${p.titulo}</p>` +
+    `<p class="ayuda">${p.ayuda}</p>` +
+    `<div class="ideas">${p.ideas.map((i) => `<button class="idea">${escapar(i)}</button>`).join("")}</div>` +
+    (p.linea ? `<input type="text" id="campo" value="${escapar(valor)}">` : `<textarea id="campo">${escapar(valor)}</textarea>`) +
+    `<div class="navegacion">` +
+    (taller.paso > 0 ? `<button class="btn-suave" id="anterior">← Anterior</button>` : "") +
+    `<button class="btn-grande" id="adelante">${ultimo ? "Ver mi texto 📄" : "Siguiente ➜"}</button></div>`;
+
+  const campo = $("campo");
+  campo.addEventListener("input", () => { taller.textos[p.id] = campo.value; guardarTaller(); pintarPuntos(); });
+  caja.querySelectorAll(".idea").forEach((b) => b.addEventListener("click", () => {
+    if (p.reemplazar) campo.value = b.textContent;
+    else campo.value = (campo.value && !/\s$/.test(campo.value) ? campo.value + " " : campo.value) + b.textContent + " ";
+    campo.dispatchEvent(new Event("input"));
+    campo.focus();
+  }));
+  if ($("anterior")) $("anterior").addEventListener("click", () => { taller.paso--; pintarPaso(); });
+  $("adelante").addEventListener("click", () => {
+    if (ultimo) pintarTextoFinal();
+    else { taller.paso++; pintarPaso(); }
+  });
+  pintarPuntos();
+  window.scrollTo(0, 0);
+}
+
+function pintarTextoFinal() {
+  $("taller-paso").classList.add("oculto");
+  $("taller-final").classList.remove("oculto");
+  $("taller-puntos").innerHTML = "";
+  const { pasos, textos, actividad, nivel } = taller;
+  const cont = $("texto-final");
+  const revision = [];
+
+  if (actividad === "lugar") {
+    const nombre = (textos.nombre || "").trim();
+    const parrafos = pasos.filter((p) => p.id !== "nombre");
+    cont.innerHTML = `<h2>${nombre ? "El lugar que me gusta es " + escapar(nombre) : "Mi lugar favorito"}</h2>` +
+      `<div class="leyenda">${parrafos.map((p) => `<span style="background:${p.color}">${p.titulo}</span>`).join("")}</div>` +
+      parrafos.map((p) => `<p style="border-color:${p.color}">${escapar((textos[p.id] || "").trim()) || "<i>(sin escribir)</i>"}</p>`).join("");
+    revision.push(nombre ? "✔ Has dicho qué lugar describes." : "✗ Falta el nombre del lugar.");
+    for (const p of parrafos) {
+      revision.push((textos[p.id] || "").trim() ? `✔ Has respondido a ${p.titulo}` : `✗ Te falta responder a ${p.titulo}`);
+    }
+    if (nivel >= 2) {
+      const todo = parrafos.map((p) => textos[p.id] || "").join(" ").toLowerCase();
+      const usadas = PALABRAS_POSICION.filter((w) => todo.includes(w.replace(/ de$/, "")));
+      revision.push(usadas.length
+        ? `✔ Has usado palabras de posición: ${usadas.join(", ")}.`
+        : "✗ Prueba a usar alguna palabra de posición (encima, debajo, a la derecha…).");
+    }
+  } else {
+    cont.innerHTML = `<h2>Ayer, hoy y mañana</h2>` +
+      pasos.map((p) => `<p style="border-color:${p.color}">${escapar((textos[p.id] || "").trim()) || "<i>(sin escribir)</i>"}</p>`).join("");
+    for (const p of pasos) {
+      const t = (textos[p.id] || "").trim();
+      const soloInicio = t === (p.inicio || "").trim();
+      revision.push(t && !soloInicio ? `✔ Has respondido a ${p.titulo}` : `✗ Te falta responder a ${p.titulo}`);
+    }
+  }
+
+  // Mayúscula al empezar y punto al terminar
+  const sinPunto = pasos.filter((p) => p.id !== "nombre" && (textos[p.id] || "").trim() && !/[.!?…]$/.test(textos[p.id].trim()));
+  const sinMayuscula = pasos.filter((p) => p.id !== "nombre" && (textos[p.id] || "").trim() && !/^[A-ZÁÉÍÓÚÑ¡¿]/.test(textos[p.id].trim()));
+  revision.push(sinMayuscula.length ? `✗ Empieza con mayúscula: ${sinMayuscula.map((p) => p.titulo).join(" · ")}` : "✔ Todo empieza con mayúscula.");
+  revision.push(sinPunto.length ? `✗ Termina con punto: ${sinPunto.map((p) => p.titulo).join(" · ")}` : "✔ Todo termina con punto.");
+  revision.push("👀 Léeselo en voz alta a una persona mayor para que te ayude a revisarlo.");
+
+  $("revision").innerHTML = revision.map((r) => `<li>${escapar(r)}</li>`).join("");
+  window.scrollTo(0, 0);
+}
+
+function borrarTaller() {
+  if (!confirm("¿Seguro que quieres borrar este texto y empezar uno nuevo?")) return;
+  try { localStorage.removeItem(claveTaller(taller.actividad)); } catch (e) {}
+  abrirTaller(taller.actividad, taller.nivel);
+}
+
+// =====================================================================
+// ARRANQUE
+// =====================================================================
+pintarMenu();
+$("empezar").addEventListener("click", empezar);
+$("siguiente").addEventListener("click", siguiente);
+$("otra-vez").addEventListener("click", empezar);
+$("cambiar").addEventListener("click", () => abrirTema(tema));
+$("al-menu").addEventListener("click", salirAlMenu);
+$("volver-menu").addEventListener("click", salirAlMenu);
+$("salir").addEventListener("click", salirAlMenu);
+$("taller-salir").addEventListener("click", salirAlMenu);
+$("imprimir").addEventListener("click", () => window.print());
+$("seguir-editando").addEventListener("click", () => { taller.paso = 0; pintarPaso(); });
+$("borrar-taller").addEventListener("click", borrarTaller);
+</script>
+</body>
+</html>
